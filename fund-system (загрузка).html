@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Фонды — управленческий учёт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF8F3;
+    --paper-dim:#F2EFE7;
+    --ink:#1E2620;
+    --ink-soft:#5B6058;
+    --line:#DCD6C7;
+    --line-strong:#B8B098;
+    --green:#3F6B4A;
+    --green-bg:#E7EFE6;
+    --rust:#A6432A;
+    --rust-bg:#F5E6DF;
+    --gold:#9C7A17;
+    --gold-bg:#F3ECD6;
+    --card:#FFFFFF;
+    --accent-line:#3F6B4A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+  .app{display:flex;min-height:100vh;}
+
+  .sidebar{width:230px;flex-shrink:0;background:var(--paper-dim);border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:24px;}
+  .brand{font-family:'Fraunces',serif;font-size:19px;font-weight:600;letter-spacing:.2px;line-height:1.2;}
+  .brand small{display:block;font-family:'Inter',sans-serif;font-size:11px;font-weight:500;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+  .nav{display:flex;flex-direction:column;gap:2px;}
+  .nav button{all:unset;cursor:pointer;padding:9px 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink-soft);display:flex;align-items:center;gap:9px;}
+  .nav button .num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--line-strong);width:14px;}
+  .nav button:hover{background:var(--line);color:var(--ink);}
+  .nav button.active{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);}
+  .nav button.active .num{color:var(--accent-line);}
+  .sidebar-foot{margin-top:auto;font-size:11px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:14px;line-height:1.5;}
+
+  .total-widget{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .total-toggle{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 14px;box-sizing:border-box;}
+  .total-amount{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;color:var(--ink);}
+  .total-arrow{color:var(--ink-soft);font-size:11px;}
+  .total-breakdown{border-top:1px solid var(--line);max-height:260px;overflow-y:auto;}
+  .total-row{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;font-size:12px;border-bottom:1px solid var(--paper-dim);}
+  .total-row:last-child{border-bottom:none;}
+  .total-row .num{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  .total-row .num.rust{color:var(--rust);}
+
+  .content{flex:1;padding:32px 40px 60px;max-width:1180px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  h1{font-family:'Fraunces',serif;font-size:26px;font-weight:600;margin:0 0 4px;}
+  .subtitle{color:var(--ink-soft);font-size:13.5px;margin:0 0 28px;}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:26px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .card .label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft);font-weight:600;}
+  .card .value{font-family:'IBM Plex Mono',monospace;font-size:22px;margin-top:8px;font-weight:600;}
+  .card .value.rust{color:var(--rust);}
+  .card .value.green{color:var(--green);}
+  .status-row{display:flex;gap:6px;margin-top:8px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.green{background:var(--green);}
+  .dot.gold{background:var(--gold);}
+  .dot.rust{background:var(--rust);}
+  .status-count{font-family:'IBM Plex Mono',monospace;font-size:13px;display:flex;align-items:center;gap:5px;}
+
+  section.block{margin-bottom:34px;}
+  .block-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:6px;}
+  .block-head h2{font-family:'Fraunces',serif;font-size:17px;font-weight:600;margin:0;}
+  .block-head .hint{font-size:12px;color:var(--ink-soft);}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  thead th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper-dim);}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  td.num,th.num{font-family:'IBM Plex Mono',monospace;text-align:right;}
+  .fund-name{font-weight:600;}
+  .fund-sub{font-size:11px;color:var(--ink-soft);}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+  .pill.green{background:var(--green-bg);color:var(--green);}
+  .pill.gold{background:var(--gold-bg);color:var(--gold);}
+  .pill.rust{background:var(--rust-bg);color:var(--rust);}
+  .pill.mono{background:var(--paper-dim);color:var(--ink-soft);}
+
+  .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px;}
+  .form-grid.cols3{grid-template-columns:repeat(3,1fr);}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  .field.span2{grid-column:span 2;}
+  .field label{font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;}
+  .field input, .field select{font-family:'Inter',sans-serif;font-size:13.5px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--paper);color:var(--ink);}
+  .field input:focus, .field select:focus, button:focus-visible{outline:2px solid var(--accent-line);outline-offset:1px;}
+  .checkbox-field{flex-direction:row;align-items:center;gap:8px;}
+  .checkbox-field input{width:16px;height:16px;}
+  .btn{font-family:'Inter',sans-serif;font-weight:600;font-size:13px;padding:9px 16px;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;}
+  .btn:hover{opacity:.88;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong);}
+  .btn.small{padding:5px 11px;font-size:11.5px;}
+  .btn.rust{background:var(--rust);border-color:var(--rust);}
+  .btn.green{background:var(--green);border-color:var(--green);}
+  .actions-row{display:flex;justify-content:flex-end;grid-column:1/-1;gap:8px;}
+
+  .waterfall{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;}
+  .wf-step{display:grid;grid-template-columns:180px 1fr 130px;align-items:center;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line);}
+  .wf-step:last-child{border-bottom:none;}
+  .wf-step .wf-label{font-size:12.5px;font-weight:600;}
+  .wf-step .wf-sub{font-size:10.5px;color:var(--ink-soft);font-weight:400;}
+  .wf-bar-track{height:9px;background:var(--paper-dim);border-radius:5px;overflow:hidden;}
+  .wf-bar-fill{height:100%;background:var(--green);border-radius:5px;transition:width .5s ease;}
+  .wf-bar-fill.rust{background:var(--rust);}
+  .wf-bar-fill.gold{background:var(--gold);}
+  .wf-amt-input{font-family:'IBM Plex Mono',monospace;font-size:12.5px;text-align:right;width:120px;padding:5px 7px;border:1px solid var(--line-strong);border-radius:5px;background:var(--paper);}
+  .wf-note{font-size:11.5px;color:var(--ink-soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+
+  .empty{padding:26px;text-align:center;color:var(--ink-soft);font-size:13px;background:var(--card);border:1px dashed var(--line-strong);border-radius:10px;}
+
+  .alert-list{display:flex;flex-direction:column;gap:8px;}
+  .alert-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;font-size:13px;border-left:3px solid var(--rust);background:var(--rust-bg);color:var(--ink);}
+  .alert-item.gold{border-left-color:var(--gold);background:var(--gold-bg);}
+  .alert-item .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;color:var(--ink-soft);}
+
+  select.status-select{font-family:'Inter',sans-serif;font-size:12px;padding:4px 6px;border-radius:5px;border:1px solid var(--line-strong);background:var(--paper);}
+
+  /* ---- flow tree (Схема потоков) ---- */
+  .flow-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .flow-presets .btn.small.active{background:var(--ink);color:var(--paper);}
+  #flowTreeWrap{position:relative;overflow-x:auto;padding:16px 4px 8px;min-height:120px;}
+  #flowTreeSvg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+  #flowTreeNodes{position:relative;display:flex;align-items:stretch;gap:64px;min-width:max-content;}
+  .flow-col{display:flex;flex-direction:column;justify-content:center;gap:18px;}
+  .flow-col.groups{gap:34px;}
+  .flow-node{position:relative;z-index:1;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:12px 16px;min-width:180px;}
+  .flow-node .flow-title{font-weight:600;font-size:13px;margin-bottom:2px;}
+  .flow-node .flow-sub{font-size:11px;color:var(--ink-soft);}
+  .flow-node .flow-amt{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px;margin-top:6px;}
+  .flow-node .flow-amt2{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--rust);margin-top:2px;}
+  .flow-node.root{background:var(--green-bg);border-color:var(--green);min-width:200px;}
+  .flow-node.root .flow-amt{color:var(--green);font-size:20px;}
+  .flow-node.group{background:var(--gold-bg);border-color:var(--gold);}
+  .flow-node.group .flow-amt{color:var(--gold);}
+  .flow-node.fund{cursor:pointer;min-width:210px;}
+  .flow-node.fund:hover{border-color:var(--ink-soft);box-shadow:0 0 0 1px var(--line-strong);}
+  .flow-bar-track{height:5px;background:var(--paper-dim);border-radius:4px;overflow:hidden;margin-top:8px;}
+  .flow-bar-fill{height:100%;background:var(--green);}
+  .flow-legend{display:flex;gap:16px;font-size:11.5px;color:var(--ink-soft);margin-top:10px;flex-wrap:wrap;}
+  .flow-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .flow-legend .sw{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+  .guide{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin-bottom:20px;}
+  .guide h3{font-family:'Fraunces',serif;font-size:15px;margin:0 0 8px;}
+  .guide p{margin:0 0 10px;font-size:13.5px;color:var(--ink);}
+  .guide p:last-child{margin-bottom:0;}
+  .guide .step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--paper-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;margin-right:8px;flex-shrink:0;}
+  .guide-step{display:flex;gap:0;margin-bottom:16px;}
+  .guide-step .txt h3{margin-bottom:4px;}
+  .guide code{background:var(--paper-dim);padding:1px 6px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+
+  @media (max-width:900px){
+    .app{flex-direction:column;}
+    .sidebar{width:100%;flex-direction:row;overflow-x:auto;padding:14px 16px;align-items:center;}
+    .nav{flex-direction:row;}
+    .sidebar-foot{display:none;}
+    .cards{grid-template-columns:repeat(2,1fr);}
+    .form-grid{grid-template-columns:1fr 1fr;}
+    .content{padding:20px;}
+    .wf-step{grid-template-columns:120px 1fr 100px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">Фонды<small>Управленческий учёт</small></div>
+
+    <div class="total-widget">
+      <button class="total-toggle" onclick="toggleTotalWidget()">
+        <span class="total-amount" id="totalAmountDisplay">0 ₽</span>
+        <span class="total-arrow" id="totalArrow">▾</span>
+      </button>
+      <div class="total-breakdown" id="totalBreakdown" style="display:none;"></div>
+    </div>
+
+    <div class="field">
+      <label style="font-size:10px;">Ваше имя</label>
+      <input id="currentUserInput" type="text" placeholder="Кто в системе" style="font-size:12.5px;padding:6px 8px;" onchange="saveCurrentUser(this.value)">
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="dashboard"><span class="num">01</span>Дашборд</button>
+      <button class="nav-btn" data-view="funds"><span class="num">02</span>Фонды</button>
+      <button class="nav-btn" data-view="income"><span class="num">03</span>Поступления</button>
+      <button class="nav-btn" data-view="ledger"><span class="num">04</span>Движение по фондам</button>
+      <button class="nav-btn" data-view="dynamics"><span class="num">05</span>Динамика по неделям</button>
+      <button class="nav-btn" data-view="requests"><span class="num">06</span>Заявки</button>
+      <button class="nav-btn" data-view="settings"><span class="num">07</span>Справочник фондов</button>
+      <button class="nav-btn" data-view="summary"><span class="num">08</span>Итоги и решения</button>
+      <button class="nav-btn" data-view="flowtree"><span class="num">09</span>Схема потоков</button>
+      <button class="nav-btn" data-view="guide"><span class="num">10</span>Инструкция</button>
+    </nav>
+    <div class="sidebar-foot">Данные общие для всех, у кого есть ссылка на страницу. Изменения сохраняются автоматически.</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- ================= DASHBOARD ================= -->
+    <section class="view active" data-view="dashboard">
+      <h1>Дашборд</h1>
+      <p class="subtitle">На что сейчас есть деньги, а на что — нет. Остатки — по фактическому движению, не по расчёту.</p>
+
+      <div class="cards" id="dashCards"></div>
+
+      <section class="block">
+        <div class="block-head"><h2>Ближайшие сроки</h2><span class="hint">обязательства и налог в пределах 14 дней</span></div>
+        <div class="alert-list" id="upcomingList"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Сигналы</h2><span class="hint" id="alertsHint"></span></div>
+        <div class="alert-list" id="alertsList"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Тренд общей суммы по фондам</h2><span class="hint">по неделям, без авансов</span></div>
+        <div class="waterfall" id="totalTrendChart"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Фонды коротко</h2><span class="hint">красные — наверху</span></div>
+        <table>
+          <thead><tr><th>Фонд</th><th>Ответственный</th><th class="num">Остаток (факт)</th><th class="num">Нужно</th><th class="num">% нормы</th><th>Статус</th></tr></thead>
+          <tbody id="dashFundsBody"></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- ================= FUNDS ================= -->
+    <section class="view" data-view="funds">
+      <h1>Фонды</h1>
+      <p class="subtitle">Остаток — сумма фактических движений по фонду. Нужно — по открытым обязательствам или минимальному порогу.</p>
+
+      <section class="block">
+        <div class="block-head"><h2>Все фонды</h2></div>
+        <table>
+          <thead><tr>
+            <th>Фонд</th><th>Ответственный</th><th class="num">Остаток (факт)</th>
+            <th class="num">Нужно</th><th class="num">Излишек/дефицит</th>
+            <th class="num">% нормы</th><th>Статус</th><th></th>
+          </tr></thead>
+          <tbody id="fundsBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Обязательства («по факту» фонды)</h2><span class="hint">открытые заказы — то, что реально нужно оплатить</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Фонд</label><select id="obFund"></select></div>
+          <div class="field"><label>Описание / заказ</label><input id="obDesc" type="text" placeholder="Заказ №..."></div>
+          <div class="field"><label>Сумма, ₽</label><input id="obAmount" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Срок</label><input id="obDue" type="date"></div>
+          <div class="actions-row"><button class="btn" onclick="addObligation()">Добавить обязательство</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Описание</th><th>Фонд</th><th>Срок</th><th class="num">Сумма</th><th class="num">Оплачено</th><th class="num">Остаток</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="obligationsBody"></tbody>
+        </table>
+        <p class="wf-note" style="margin-top:10px;">«Оплатить» можно частично — обязательство останется открытым на остаток. Каждая оплата создаёт фактическое списание из привязанного фонда.</p>
+      </section>
+    </section>
+
+    <!-- ================= INCOME ================= -->
+    <section class="view" data-view="income">
+      <h1>Поступления</h1>
+      <p class="subtitle">Сначала — расчёт «как надо» по нормативам. Потом вы подтверждаете (можно поправить суммы) — и только тогда это становится фактическим движением по фондам.</p>
+
+      <section class="block">
+        <div class="block-head"><h2>Авансы в карантине</h2><span class="hint" id="quarantineHint"></span></div>
+        <p class="wf-note" style="margin-bottom:14px;">Когда заказ подтверждён — признайте аванс доходом, и он пройдёт обычное распределение по фондам. Если договор расторгнут — верните деньги клиенту напрямую, без распределения.</p>
+        <div class="form-grid cols3">
+          <div class="field"><label>Фонд карантина</label><select id="qFund" onchange="updateQuarantineHint()"></select></div>
+          <div class="field"><label>Сумма, ₽</label><input id="qAmount" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Комментарий</label><input id="qComment" type="text" placeholder="Например: заказ №… запущен в работу"></div>
+          <div class="actions-row">
+            <button class="btn ghost" onclick="refundAdvance()">Вернуть клиенту</button>
+            <button class="btn" onclick="calcReleaseAdvance()">Признать доходом</button>
+          </div>
+        </div>
+        <div id="releaseWaterfall"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Массовый импорт из ДДС</h2><span class="hint">вставьте строки как есть, с табуляцией между колонками</span></div>
+        <p class="wf-note" style="margin-bottom:12px;">Ожидаемые колонки (в этом порядке): Месяц, Мсц (цифрой), Дата, Сумма, Кошелёк, Объект, Налоговый учёт, Контрагент, Назначение платежа, Статья. Строки со Статьёй/Назначением, где встречается слово «предоплата», автоматически будут помечены как аванс — это можно поправить в предпросмотре перед проведением.</p>
+        <textarea id="ddsImportText" rows="6" style="width:100%;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box;" placeholder="Вставьте сюда строки из ДДС..."></textarea>
+        <div class="actions-row" style="margin-top:10px;"><button class="btn ghost" onclick="parseDDSImport()">Разобрать</button></div>
+        <div id="ddsPreview"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Обычное поступление</h2></div>
+        <div class="form-grid">
+        <div class="field span2"><label>Источник / плательщик</label><input id="inSource" type="text" placeholder="Например: ООО «Клиент»"></div>
+        <div class="field"><label>Сумма, ₽</label><input id="inAmount" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>Договор / заказ</label><input id="inContract" type="text" placeholder="№ договора (необязательно)"></div>
+        <div class="field span2"><label>Привязать к обязательству (для точного расчёта маржи)</label><select id="inObligation"><option value="">— общий дефицит по всем обязательствам —</option></select></div>
+        <div class="field checkbox-field span2">
+          <input type="checkbox" id="inRestricted">
+          <label style="text-transform:none;font-weight:500;color:var(--ink);">Это аванс от клиента (предоплата под риском возврата) — в карантин, без распределения</label>
+        </div>
+        <div class="actions-row"><button class="btn ghost" onclick="calcIncome()">Рассчитать распределение</button></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Расчётное распределение — «как надо»</h2><span class="hint">суммы можно поправить перед проведением</span></div>
+        <div id="incomeWaterfall"><div class="empty">Заполните форму выше и нажмите «Рассчитать распределение».</div></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Журнал поступлений</h2></div>
+        <table>
+          <thead><tr><th>Дата</th><th>Источник</th><th>Договор</th><th class="num">Сумма</th><th>Тип</th><th></th></tr></thead>
+          <tbody id="incomeLogBody"></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- ================= LEDGER ================= -->
+    <section class="view" data-view="ledger">
+      <h1>Движение по фондам</h1>
+      <p class="subtitle">Единственное место, откуда берутся фактические остатки. Заявки и подтверждённые поступления пишутся сюда автоматически — но можно добавить и вручную (комиссия банка, корректировка, начальный остаток).</p>
+
+      <div class="form-grid cols3">
+        <div class="field"><label>Фонд</label><select id="ldFund"></select></div>
+        <div class="field"><label>Тип</label>
+          <select id="ldType"><option value="in">Пополнение</option><option value="out">Списание</option></select>
+        </div>
+        <div class="field"><label>Сумма, ₽</label><input id="ldAmount" type="number" min="0" placeholder="0"></div>
+        <div class="field span2"><label>Комментарий</label><input id="ldComment" type="text" placeholder="Например: начальный остаток на 01.07"></div>
+        <div class="actions-row"><button class="btn" onclick="addLedgerEntry()">Добавить движение</button></div>
+      </div>
+
+      <section class="block">
+        <div class="block-head"><h2>Журнал движений</h2><span class="hint" id="ledgerCount"></span></div>
+        <div class="form-grid cols3" style="margin-bottom:14px;">
+          <div class="field"><label>Фильтр: фонд</label><select id="lfFund" onchange="renderLedgerView()"><option value="">Все фонды</option></select></div>
+          <div class="field"><label>Фильтр: тип</label>
+            <select id="lfType" onchange="renderLedgerView()">
+              <option value="">Все</option>
+              <option value="in">Пополнение</option>
+              <option value="out">Списание</option>
+            </select>
+          </div>
+          <div class="field"><label>Фильтр: источник</label>
+            <select id="lfSource" onchange="renderLedgerView()"><option value="">Все</option></select>
+          </div>
+          <div class="field"><label>С даты</label><input id="lfFrom" type="date" onchange="renderLedgerView()"></div>
+          <div class="field"><label>По дату</label><input id="lfTo" type="date" onchange="renderLedgerView()"></div>
+          <div class="actions-row"><button class="btn ghost small" onclick="resetLedgerFilters()">Сбросить фильтры</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Дата</th><th>Фонд</th><th>Тип</th><th class="num">Сумма</th><th>Комментарий</th><th>Автор</th><th>Источник</th><th></th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- ================= DYNAMICS ================= -->
+    <section class="view" data-view="dynamics">
+      <h1>Динамика по неделям</h1>
+      <p class="subtitle">Остаток каждого фонда на конец каждой недели. Нажмите на название фонда, чтобы увидеть все операции по нему.</p>
+
+      <section class="block">
+        <div class="block-head"><h2>Сверка с фактическим остатком на счетах</h2><span class="hint">вносите раз в неделю по выписке</span></div>
+        <p class="wf-note" style="margin-bottom:14px;">Сумма по фондам — это то, что «должно быть» по учёту. Здесь вы отдельно фиксируете, сколько денег реально видно на счетах/кассе — и система покажет, сходится ли это.</p>
+        <div class="form-grid cols3">
+          <div class="field"><label>Дата</label><input id="bbDate" type="date"></div>
+          <div class="field"><label>Фактический остаток на счетах, ₽</label><input id="bbAmount" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Комментарий</label><input id="bbComment" type="text" placeholder="Например: по выписке банка"></div>
+          <div class="actions-row"><button class="btn" onclick="addBankBalance()">Записать факт</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Дата</th><th class="num">Факт на счетах</th><th class="num">Сумма по фондам на эту дату</th><th class="num">Расхождение</th><th>Комментарий</th><th>Автор</th></tr></thead>
+          <tbody id="bankBalanceBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Остатки по неделям</h2><span class="hint" id="dynWeeksHint"></span></div>
+        <div style="overflow-x:auto;">
+          <table id="dynMatrixTable"><thead id="dynMatrixHead"></thead><tbody id="dynMatrixBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="block" id="fundHistoryBlock" style="display:none;">
+        <div class="block-head">
+          <h2 id="fundHistoryTitle">История фонда</h2>
+          <button class="btn ghost small" onclick="closeFundDynamics()">Закрыть</button>
+        </div>
+
+        <div class="waterfall" id="fundHistoryChart" style="margin-bottom:20px;"></div>
+
+        <div class="block-head" style="margin-top:4px;"><h2 style="font-size:14px;">По неделям</h2></div>
+        <table style="margin-bottom:22px;">
+          <thead><tr><th>Неделя</th><th>Период</th><th class="num">Остаток на начало</th><th class="num">Пополнено</th><th class="num">Потрачено</th><th class="num">Остаток на конец</th></tr></thead>
+          <tbody id="fundHistoryWeeksBody"></tbody>
+        </table>
+
+        <div class="block-head"><h2 style="font-size:14px;">Все операции</h2></div>
+        <table>
+          <thead><tr><th>Дата</th><th>Тип</th><th class="num">Сумма</th><th class="num">Остаток после операции</th><th>Комментарий</th><th>Автор</th><th>Источник</th></tr></thead>
+          <tbody id="fundHistoryOpsBody"></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- ================= REQUESTS ================= -->
+    <section class="view" data-view="requests">
+      <h1>Заявки</h1>
+      <p class="subtitle">Незапланированные расходы проходят через заявку и привязаны к конкретному фонду.</p>
+
+      <div class="form-grid">
+        <div class="field"><label>Инициатор</label><input id="rqInitiator" type="text" placeholder="Имя"></div>
+        <div class="field"><label>Фонд</label><select id="rqFund"></select></div>
+        <div class="field"><label>Сумма, ₽</label><input id="rqAmount" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>Приоритет</label>
+          <select id="rqPriority">
+            <option value="critical">Критично</option>
+            <option value="normal" selected>Желательно</option>
+            <option value="low">Можно отложить</option>
+          </select>
+        </div>
+        <div class="field span2"><label>Описание</label><input id="rqDesc" type="text" placeholder="Что и зачем"></div>
+        <div class="field">
+          <label>Обязательность</label>
+          <select id="rqMandatory"><option value="yes">Обязательная</option><option value="no">Необязательная</option></select>
+        </div>
+        <div class="actions-row"><button class="btn" onclick="addRequest()">Подать заявку</button></div>
+      </div>
+
+      <section class="block">
+        <div class="block-head"><h2>Список заявок</h2></div>
+        <table>
+          <thead><tr>
+            <th>Инициатор</th><th>Фонд</th><th>Описание</th><th class="num">Сумма</th>
+            <th>Приоритет</th><th>Статус</th><th></th>
+          </tr></thead>
+          <tbody id="requestsBody"></tbody>
+        </table>
+        <p class="wf-note" style="margin-top:10px;">«Оплатить» доступно после одобрения и создаёт фактическое списание в «Движении по фондам».</p>
+      </section>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="view" data-view="settings">
+      <h1>Справочник фондов</h1>
+      <p class="subtitle">Название, ответственный и логика расчёта каждого фонда — меняются здесь. Логика расчёта определяет и то, как фонд участвует в распределении поступления, и то, в каком блоке он показан на вкладке «Фонды».</p>
+
+      <div class="guide" style="margin-bottom:20px;">
+        <h3>Что означает «логика расчёта»</h3>
+        <p><b>Карантин</b> — не распределяется, просто фиксируется (авансы от клиентов).</p>
+        <p><b>% от выручки</b> — фонд берёт свой процент от полной суммы поступления, до всех остальных вычетов (например, налог).</p>
+        <p><b>По факту обязательств</b> — фонд получает не процент, а ровно столько, сколько не хватает по обязательствам, привязанным к нему (см. блок ниже). Нет обязательств — не получает ничего (например, производство).</p>
+        <p><b>% от маржи</b> — процент от остатка после фондов «% от выручки» и «по факту». Можно задать потолок — после него фонд перестаёт пополняться (например, резерв, дивиденды).</p>
+        <p><b>Вес в опекс-пуле</b> — не процент, а доля относительно других весовых фондов. Пример: веса 50/15/5 при пуле 140 000 ₽ дадут 100 000 / 30 000 / 10 000 ₽. Подробнее — на вкладке «Инструкция».</p>
+      </div>
+
+      <section class="block">
+        <div class="block-head"><h2>Добавить новый фонд</h2></div>
+        <div class="form-grid">
+          <div class="field span2"><label>Название</label><input id="nfName" type="text" placeholder="Например: Фонд премий"></div>
+          <div class="field"><label>Логика расчёта</label>
+            <select id="nfBase">
+              ${`<option value="revenue">% от выручки</option><option value="margin">% от маржи</option><option value="fact">По факту обязательств</option><option value="weight">Вес в опекс-пуле</option><option value="quarantine">Карантин</option>`}
+            </select>
+          </div>
+          <div class="field"><label>Норма / вес, %</label><input id="nfNorm" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Ответственный</label><input id="nfResponsible" type="text" placeholder="Имя"></div>
+          <div class="field"><label>Начальный остаток, ₽</label><input id="nfInitial" type="number" min="0" placeholder="0"></div>
+          <div class="actions-row"><button class="btn" onclick="addFund()">Добавить фонд</button></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Все фонды</h2><span class="hint">логика расчёта = и группа на вкладке «Фонды», и правило распределения</span></div>
+        <table>
+          <thead><tr>
+            <th>Название</th><th>Логика расчёта</th><th class="num">Норма / вес, %</th>
+            <th class="num">Мин. порог</th><th class="num">Потолок</th><th>Ответственный</th><th></th>
+          </tr></thead>
+          <tbody id="settingsBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>История изменений нормативов</h2></div>
+        <table>
+          <thead><tr><th>Дата</th><th>Фонд</th><th>Поле</th><th class="num">Было</th><th class="num">Стало</th><th>Кто изменил</th></tr></thead>
+          <tbody id="normsHistoryBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Контроль налога</h2></div>
+        <div class="form-grid cols3">
+          <div class="field"><label>Ближайший срок уплаты</label><input id="taxDueDate" type="date"></div>
+          <div class="field"><label>Сумма к уплате, ₽</label><input id="taxDueAmount" type="number" min="0"></div>
+          <div class="actions-row"><button class="btn" onclick="saveTaxDue()">Сохранить</button></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Сброс</h2></div>
+        <button class="btn rust" onclick="resetAll()">Сбросить все данные</button>
+      </section>
+    </section>
+
+    <!-- ================= SUMMARY ================= -->
+    <section class="view" data-view="summary">
+      <h1>Итоги и решения</h1>
+      <p class="subtitle">Помесячная динамика по фондам и журнал управленческих решений с еженедельной встречи.</p>
+
+      <section class="block">
+        <div class="block-head"><h2>Записать решение</h2><span class="hint" id="summaryWeekHint"></span></div>
+        <div class="form-grid cols3">
+          <div class="field"><label>Фонд</label><select id="dcFund"></select></div>
+          <div class="field span2"><label>Решение</label><input id="dcText" type="text" placeholder="Например: сокращаем рекламу на 2 недели"></div>
+          <div class="actions-row"><button class="btn" onclick="addDecision()">Записать</button></div>
+        </div>
+        <table>
+          <thead><tr><th>Дата</th><th>Неделя</th><th>Фонд</th><th>Решение</th><th>Автор</th></tr></thead>
+          <tbody id="decisionsBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Помесячная сводка по фондам</h2><span class="hint">пополнено / потрачено за месяц</span></div>
+        <table>
+          <thead><tr><th>Месяц</th><th>Фонд</th><th class="num">Пополнено</th><th class="num">Потрачено</th></tr></thead>
+          <tbody id="monthlySummaryBody"></tbody>
+        </table>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Экспорт данных</h2><span class="hint">для бухгалтера, инвестора или бэкапа</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn ghost" onclick="exportLedgerCSV()">Движение по фондам (CSV)</button>
+          <button class="btn ghost" onclick="exportRequestsCSV()">Заявки (CSV)</button>
+          <button class="btn ghost" onclick="exportObligationsCSV()">Обязательства (CSV)</button>
+          <button class="btn ghost" onclick="exportAllJSON()">Все данные (JSON)</button>
+        </div>
+        <p class="wf-note" style="margin-top:12px;">CSV открывается в Excel/Google Sheets. JSON — полный слепок системы, пригодится как бэкап или для переноса в другой инструмент.</p>
+      </section>
+    </section>
+
+    <!-- ================= FLOW TREE ================= -->
+    <section class="view" data-view="flowtree">
+      <h1>Схема потоков</h1>
+      <p class="subtitle">Сколько поступило и куда по фондам разошлось — за выбранный период. Клик по фонду откроет его историю операций.</p>
+
+      <section class="block">
+        <div class="card flow-presets">
+          <button class="btn small" data-preset="week">Эта неделя</button>
+          <button class="btn small" data-preset="month">Этот месяц</button>
+          <button class="btn small" data-preset="quarter">Квартал</button>
+          <button class="btn small" data-preset="year">Этот год</button>
+          <button class="btn small active" data-preset="all">Весь период</button>
+          <div class="field" style="margin-left:auto;"><label>С</label><input type="date" id="flowFrom"></div>
+          <div class="field"><label>По</label><input type="date" id="flowTo"></div>
+        </div>
+      </section>
+
+      <div class="cards" id="flowSummaryCards"></div>
+
+      <section class="block">
+        <div class="block-head"><h2>Дерево распределения</h2><span class="hint" id="flowHint"></span></div>
+        <div id="flowTreeWrap">
+          <svg id="flowTreeSvg"></svg>
+          <div id="flowTreeNodes"></div>
+        </div>
+        <div class="flow-legend">
+          <span><span class="sw" style="background:var(--green);"></span>Поступления</span>
+          <span><span class="sw" style="background:var(--gold);"></span>Группа (ответственный)</span>
+          <span><span class="sw" style="background:var(--card);border:1px solid var(--line-strong);"></span>Фонд — зелёным пополнено, красным списано за период</span>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= GUIDE ================= -->
+    <section class="view" data-view="guide">
+      <h1>Инструкция</h1>
+      <p class="subtitle">Как устроена система и что делать каждую неделю.</p>
+
+      <div class="guide">
+        <h3>Главный принцип: расчёт ≠ факт</h3>
+        <p>Все остатки на дашборде и во вкладке «Фонды» считаются только по вкладке <b>«Движение по фондам»</b> — это единственный источник правды. Вкладка «Поступления» ничего не проводит сама: она только показывает <b>рекомендованное</b> распределение по нормативам, а фактическое движение появляется лишь после того, как вы его подтвердите (и, если нужно, поправите суммы).</p>
+      </div>
+
+      <div class="guide">
+        <h3>Логика расчёта фондов — что означает каждый вариант</h3>
+        <p>При каждом поступлении деньги проходят через фонды строго в этом порядке. Порядок важен: каждый следующий тип считается от того, что осталось после предыдущего.</p>
+        <p><b>1. Карантин.</b> Деньги вообще не распределяются, а просто фиксируются в фонде — это для авансов от клиентов, которые могут вернуть. Считается первым и единственным шагом, если поступление помечено как такое.</p>
+        <p><b>2. % от выручки.</b> Фонд получает свой процент от полной суммы поступления, до всех остальных вычетов. Годится для налога — налоговая нагрузка обычно зависит от оборота, а не от прибыли.</p>
+        <p><b>3. По факту обязательств.</b> Фонд получает не процент, а ровно столько, сколько не хватает по открытым обязательствам, привязанным к этому фонду (см. «Обязательства» на вкладке «Фонды»). Если обязательств нет — фонд в этом поступлении не получает ничего. Это логика для производства и любых расходов, которые определяются конкретным заказом, а не долей от оборота.</p>
+        <p><b>4. % от маржи.</b> «Маржа» здесь — это остаток от поступления после вычета всех фондов с логикой «% от выручки» и «по факту обязательств». От этого остатка фонд берёт свой процент. Если у фонда задан «потолок» — после его достижения фонд перестаёт пополняться, и его доля перестаёт вычитаться из маржи. Подходит для резерва и дивидендов — распределения прибыли собственника.</p>
+        <p><b>5. Вес в опекс-пуле.</b> Это не процент от чего-то конкретного, а доля относительно других таких же фондов. Опекс-пул — это то, что осталось после всех фондов «% от выручки», «по факту» и «% от маржи». Он делится между всеми фондами с логикой «вес» пропорционально их весам.<br><br>
+          Пример: у вас три весовых фонда — ФОТ (вес 50), Реклама (вес 15), Обучение (вес 5). Сумма весов = 70. Если опекс-пул в этом поступлении составил 140 000 ₽, то ФОТ получит 50/70 × 140 000 = 100 000 ₽, Реклама — 15/70 × 140 000 = 30 000 ₽, Обучение — 5/70 × 140 000 = 10 000 ₽. Добавите новый весовой фонд — веса автоматически пересчитаются относительно новой суммы, ничего вручную подгонять не нужно.</p>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">1</span>
+        <div class="txt">
+          <h3>Внесите открытые заказы</h3>
+          <p>Вкладка <b>«Фонды» → «Обязательства производства»</b>: описание заказа, сумма, срок. Без этого система не знает, сколько денег нужно оставить на производство, и в расчёте всё уйдёт в резерв/дивиденды. Оплата может быть частичной — обязательство останется открытым на остаток.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">2</span>
+        <div class="txt">
+          <h3>Заведите поступление</h3>
+          <p>Вкладка <b>«Поступления»</b>: источник, сумма, договор. Если это предоплата, которую могут вернуть — ставьте галочку «аванс от клиента», деньги уйдут в карантин и никуда не распределятся.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">3</span>
+        <div class="txt">
+          <h3>Нажмите «Рассчитать распределение»</h3>
+          <p>Появится разбивка по фондам: налог, производство (по факту обязательств), резерв, дивиденды, опекс-фонды. Это пока только рекомендация — деньги ещё нигде не двигались.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">4</span>
+        <div class="txt">
+          <h3>Проверьте и проведите по факту</h3>
+          <p>Суммы в расчёте — редактируемые поля. Если по факту решили распределить иначе (например, часть увели на закрытие срочного обязательства) — поправьте цифры прямо там, потом нажмите <b>«Провести по факту»</b>. Только после этого нажатия суммы попадают в «Движение по фондам» и меняют реальные остатки.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">5</span>
+        <div class="txt">
+          <h3>Движение по фондам — ручной контроль</h3>
+          <p>Здесь видно все фактические пополнения и списания: те, что пришли из поступлений, те, что списаны по одобренным заявкам, и те, что вы вносите вручную (комиссии, корректировки, перенос начальных остатков при первом запуске системы).</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">6</span>
+        <div class="txt">
+          <h3>Заявки — расходы сверх плана</h3>
+          <p>Руководитель подаёт заявку на нужный фонд → вы меняете статус на «Одобрено»/«Отклонено» → когда деньги реально отданы, нажимаете «Оплатить». Это создаёт списание в «Движении по фондам» — до этого момента баланс фонда не трогается.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">7</span>
+        <div class="txt">
+          <h3>Еженедельная встреча</h3>
+          <p>Открываете дашборд → смотрите сигналы (🔴 сверху) → по каждому красному фонду решаете: сократить, перенести, увеличить продажи или перераспределить → фиксируете решение через заявку или ручную корректировку в «Движении по фондам».</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">8</span>
+        <div class="txt">
+          <h3>Справочник фондов</h3>
+          <p>Здесь можно переименовать любой фонд, сменить ответственного, задать начальный остаток при создании и — главное — выбрать логику расчёта: «% от выручки», «% от маржи», «по факту обязательств» или «вес в опекс-пуле». Логика расчёта одновременно определяет и то, в каком блоке фонд показан на вкладке «Фонды», и то, как именно он участвует в распределении поступления — можно добавлять новые фонды любого типа без ограничений по количеству.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">9</span>
+        <div class="txt">
+          <h3>Итоги и решения</h3>
+          <p>Отдельная вкладка для протокола встречи: записывайте решение по фонду («сокращаем», «переносим», «увеличиваем продажи») — оно сохранится с привязкой к неделе и автору. Ниже — помесячная сводка пополнений и списаний по каждому фонду, чтобы видеть, где регулярно копится избыток, а где хронический дефицит.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-num">10</span>
+        <div class="txt">
+          <h3>Кто это сделал</h3>
+          <p>В сайдбаре слева — поле «Ваше имя». Заполните его один раз (сохранится только в вашем браузере) — тогда все ваши действия в «Движении по фондам», обязательствах и нормативах будут подписаны вами, и потом можно будет разобраться, кто и что менял.</p>
+        </div>
+      </div>
+
+      <div class="guide">
+        <h3>Доступ</h3>
+        <p>Все, у кого есть ссылка на страницу, видят и меняют одни и те же данные. При одновременном редактировании побеждает то изменение, которое сохранилось последним.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ===== Хранилище на Google Sheets (через Apps Script Web App) =====
+   1. Замените APPS_SCRIPT_URL на ваш URL после деплоя скрипта.
+   2. Замените SECRET_TOKEN на тот же секрет, что указан в Apps Script.
+*/
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzWRcQJQHrQX717YN0tpk2JFOFQn6saJq6NARVWsji3fP5ZcDZig163gzCXi1cZKga19A/exec';
+const SECRET_TOKEN = 'BJHt5Yp5nBPggI2RveYmeJOHUJWZlYhgh34orNXO9WU';
+
+const storage = {
+  async get(key){
+    const url = `${APPS_SCRIPT_URL}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(SECRET_TOKEN)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    return (data.value !== null && data.value !== '') ? {value: data.value} : null;
+  },
+  async set(key, value){
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'}, // важно: text/plain, чтобы избежать CORS preflight
+      body: JSON.stringify({key, value, token: SECRET_TOKEN})
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    return data;
+  }
+};
+
+const STORAGE_KEY = 'fund-system-state-v2';
+let state = null;
+let pendingIncome = null; // transient, not persisted
+let currentUser = '';
+
+async function loadCurrentUser(){
+  try{
+    const v = localStorage.getItem('current-user-name');
+    if(v){
+      currentUser = v;
+      document.getElementById('currentUserInput').value = currentUser;
+    }
+  }catch(e){ /* нет сохранённого имени — это нормально */ }
+}
+async function saveCurrentUser(v){
+  currentUser = v;
+  try{ localStorage.setItem('current-user-name', v); }catch(e){ console.error(e); }
+}
+
+function defaultState(){
+  return {
+    funds: [
+      {id:'spec', name:'Авансы от клиентов (карантин)', base:'quarantine', norm:0, min:0, cap:0, responsible:'Женя'},
+      {id:'tax', name:'Налоги (ЕНС)', base:'revenue', norm:15, min:0, cap:0, responsible:'Женя'},
+      {id:'production', name:'Оборотные средства (пр-во)', base:'fact', norm:0, min:0, cap:0, responsible:'Женя'},
+      {id:'reserve', name:'Резерв', base:'margin', norm:5, min:0, cap:300000, responsible:'СБ'},
+      {id:'dividends', name:'Дивиденды', base:'margin', norm:10, min:0, cap:0, responsible:'СБ'},
+      {id:'payroll', name:'ФОТ (админ)', base:'weight', norm:50, min:0, cap:0, responsible:'Женя'},
+      {id:'marketing', name:'Реклама и PR', base:'weight', norm:15, min:0, cap:0, responsible:'Женя'},
+      {id:'training', name:'Обучение', base:'weight', norm:5, min:0, cap:0, responsible:'Женя'},
+      {id:'other', name:'Остальные расходы', base:'weight', norm:15, min:0, cap:0, responsible:'Женя'},
+    ],
+    obligations: [],
+    transactions: [],
+    ledger: [],
+    requests: [],
+    decisions: [],
+    normsHistory: [],
+    bankBalances: [],
+    taxDue: {date:'', amount:0}
+  };
+}
+
+async function loadState(){
+  try{
+    const res = await storage.get(STORAGE_KEY);
+    if(res && res.value){
+      state = JSON.parse(res.value);
+      const def = defaultState();
+      def.funds.forEach(df=>{
+        const existing = state.funds.find(f=>f.id===df.id);
+        if(!existing) state.funds.push(df);
+      });
+      // миграция со старой структуры: было отдельное поле category, теперь логика расчёта = base
+      state.funds.forEach(f=>{
+        if(f.category==='quarantine' || f.base==='—') f.base = 'quarantine';
+        delete f.category;
+        if(f.cap===undefined) f.cap = 0;
+        if(f.min===undefined) f.min = 0;
+      });
+      const firstFactFund = state.funds.find(f=>f.base==='fact');
+      state.obligations.forEach(o=>{ if(!o.fundId && firstFactFund) o.fundId = firstFactFund.id; });
+      if(!state.taxDue) state.taxDue = {date:'',amount:0};
+      if(!state.decisions) state.decisions = [];
+      if(!state.normsHistory) state.normsHistory = [];
+      if(!state.bankBalances) state.bankBalances = [];
+      if(!state.ledger){
+        // migration from earlier version that stored balance directly on funds
+        state.ledger = [];
+        state.funds.forEach(f=>{
+          if(f.balance){
+            state.ledger.push({id:'mig'+Math.random().toString(36).slice(2), date:new Date().toISOString(), fundId:f.id, type:'in', amount:f.balance, comment:'Перенос остатка из предыдущей версии', source:'перенос'});
+          }
+          delete f.balance;
+        });
+        await saveState();
+      }
+    } else {
+      state = defaultState();
+      await saveState();
+    }
+  }catch(e){
+    state = defaultState();
+    await saveState();
+  }
+  renderAll();
+}
+
+async function saveState(){
+  try{
+    await storage.set(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){ console.error('Storage error', e); }
+}
+
+function fmt(n){
+  n = Math.round(Number(n)||0);
+  return n.toLocaleString('ru-RU') + ' ₽';
+}
+function fund(id){ return state.funds.find(f=>f.id===id); }
+function baseLabel(f){
+  return {quarantine:'карантин', revenue:'% от выручки', margin:'% от маржи', fact:'по факту обязательств', weight:'вес в опекс-пуле'}[f.base] || f.base;
+}
+const BASE_OPTIONS = [
+  {value:'quarantine', label:'Карантин (не распределяется)'},
+  {value:'revenue', label:'% от выручки'},
+  {value:'fact', label:'По факту обязательств'},
+  {value:'margin', label:'% от маржи'},
+  {value:'weight', label:'Вес в опекс-пуле'}
+];
+
+function fundBalance(id){
+  return state.ledger.filter(e=>e.fundId===id).reduce((s,e)=> s + (e.type==='in' ? Number(e.amount) : -Number(e.amount)), 0);
+}
+function openObligationsSum(fundId){
+  return state.obligations.filter(o=>o.status==='open' && (!fundId || o.fundId===fundId)).reduce((s,o)=>s+(Number(o.amount)-(Number(o.paid)||0)),0);
+}
+
+/* ---------------- RECOMMENDED WATERFALL (pure calc, no state mutation) ---------------- */
+/* Логика полностью управляется справочником фондов (state.funds) — можно добавлять
+   и удалять фонды любого типа без изменения кода:
+   quarantine — карантин, не распределяется;
+   revenue    — % от исходной суммы поступления (например, налог);
+   fact       — по факту привязанных обязательств (например, производство);
+   margin     — % от маржи (остаток после revenue- и fact-фондов), до потолка (cap), если задан;
+   weight     — вес внутри опекс-пула (остаток после margin-фондов), делится пропорционально весам. */
+function computeWaterfall(amount, restricted, obligationId){
+  const steps = [];
+  const quarantineFund = state.funds.find(f=>f.base==='quarantine');
+
+  if(restricted){
+    if(quarantineFund){
+      steps.push({fundId:quarantineFund.id, label:quarantineFund.name, sub:'зафиксировано, вне распределения', amount, pct:100, color:'gold'});
+    }
+    return steps;
+  }
+
+  let remaining = amount;
+
+  state.funds.filter(f=>f.base==='revenue').forEach(f=>{
+    const alloc = amount * (f.norm/100);
+    remaining -= alloc;
+    steps.push({fundId:f.id, label:f.name, sub:`${f.norm}% от выручки`, amount:alloc, pct:(alloc/amount*100), color:'gold'});
+  });
+
+  state.funds.filter(f=>f.base==='fact').forEach(f=>{
+    let need, sub;
+    const ob = obligationId ? state.obligations.find(o=>o.id===obligationId && o.fundId===f.id) : null;
+    if(ob){
+      need = Math.max(0, Number(ob.amount) - (Number(ob.paid)||0));
+      sub = `по конкретному заказу: «${ob.desc}»`;
+    } else {
+      need = Math.max(0, openObligationsSum(f.id) - fundBalance(f.id));
+      sub = need>0 ? 'по факту всех открытых обязательств' : 'обязательств не открыто';
+    }
+    const alloc = Math.min(Math.max(remaining,0), need);
+    remaining -= alloc;
+    steps.push({fundId:f.id, label:f.name, sub, amount:alloc, pct:(alloc/amount*100), color:'rust'});
+  });
+
+  const margin = Math.max(remaining, 0);
+  let marginSpent = 0;
+  state.funds.filter(f=>f.base==='margin').forEach(f=>{
+    let alloc = margin * (f.norm/100);
+    const bal = fundBalance(f.id);
+    let sub = `${f.norm}% от маржи`;
+    if(f.cap){
+      if(bal>=f.cap){ alloc = 0; sub = 'потолок достигнут'; }
+      else alloc = Math.min(alloc, f.cap-bal);
+    }
+    marginSpent += alloc;
+    steps.push({fundId:f.id, label:f.name, sub, amount:alloc, pct:(alloc/amount*100), color:'green'});
+  });
+  remaining = margin - marginSpent;
+
+  const weightFunds = state.funds.filter(f=>f.base==='weight');
+  const totalWeight = weightFunds.reduce((s,f)=>s+Number(f.norm),0) || 1;
+  weightFunds.forEach(f=>{
+    const alloc = remaining * (f.norm/totalWeight);
+    steps.push({fundId:f.id, label:f.name, sub:'опекс-пул по весу', amount:alloc, pct:(alloc/amount*100), color:'green'});
+  });
+
+  return steps;
+}
+
+/* ---------------- ACTIONS: income (calc then confirm) ---------------- */
+/* ---------------- QUARANTINE: release as income / refund to client ---------------- */
+let pendingRelease = null;
+
+function calcReleaseAdvance(){
+  const fundId = document.getElementById('qFund').value;
+  const amount = Number(document.getElementById('qAmount').value);
+  const comment = document.getElementById('qComment').value || 'Заказ подтверждён';
+  if(!fundId){ alert('Нет ни одного фонда-карантина.'); return; }
+  if(!amount || amount<=0){ alert('Укажите сумму.'); return; }
+  const bal = fundBalance(fundId);
+  if(amount > bal){ if(!confirm(`В карантине сейчас ${fmt(bal)} — вы указали больше. Продолжить всё равно?`)) return; }
+  const steps = computeWaterfall(amount, false, null);
+  pendingRelease = {fundId, amount, comment, steps};
+  renderReleaseCalc();
+}
+
+function renderReleaseCalc(){
+  const container = document.getElementById('releaseWaterfall');
+  if(!pendingRelease){ container.innerHTML=''; return; }
+  let html = `<div class="waterfall" style="margin-top:16px;"><div class="wf-step" style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:4px;">
+    <div class="wf-label">Признаётся доходом: ${pendingRelease.comment}</div><div></div><div style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;text-align:right;">${fmt(pendingRelease.amount)}</div></div>`;
+  pendingRelease.steps.forEach((s,i)=>{
+    const pct = Math.max(0, Math.min(100, s.pct));
+    html += `<div class="wf-step">
+      <div><div class="wf-label">${s.label}</div><div class="wf-sub">${s.sub}</div></div>
+      <div class="wf-bar-track"><div class="wf-bar-fill ${s.color}" style="width:${pct}%"></div></div>
+      <input class="wf-amt-input" type="number" id="relStep-${i}" value="${Math.round(s.amount)}">
+    </div>`;
+  });
+  html += `<div class="wf-note">Сумма спишется из карантина и распределится по этим фондам как обычное поступление.</div>
+    <div class="actions-row" style="margin-top:14px;"><button class="btn ghost" onclick="cancelReleaseCalc()">Отменить</button><button class="btn" onclick="confirmRelease()">Провести по факту</button></div></div>`;
+  container.innerHTML = html;
+}
+
+function cancelReleaseCalc(){ pendingRelease = null; renderReleaseCalc(); }
+
+async function confirmRelease(){
+  if(!pendingRelease) return;
+  const now = new Date().toISOString();
+  state.ledger.push({id:'lg'+Date.now(), date:now, fundId:pendingRelease.fundId, type:'out', amount:pendingRelease.amount, comment:`Признание аванса доходом: ${pendingRelease.comment}`, source:'карантин→доход', author: currentUser||'—'});
+  pendingRelease.steps.forEach((s,i)=>{
+    const input = document.getElementById(`relStep-${i}`);
+    const amount = Number(input.value)||0;
+    if(amount===0) return;
+    state.ledger.push({id:'lg'+Date.now()+i, date:now, fundId:s.fundId, type:'in', amount, comment:`Признание аванса доходом: ${pendingRelease.comment}`, source:'карантин→доход', author: currentUser||'—'});
+  });
+  document.getElementById('qAmount').value='';
+  document.getElementById('qComment').value='';
+  pendingRelease = null;
+  await saveState();
+  renderAll();
+}
+
+async function refundAdvance(){
+  const fundId = document.getElementById('qFund').value;
+  const amount = Number(document.getElementById('qAmount').value);
+  const comment = document.getElementById('qComment').value || 'Возврат клиенту';
+  if(!fundId){ alert('Нет ни одного фонда-карантина.'); return; }
+  if(!amount || amount<=0){ alert('Укажите сумму.'); return; }
+  const bal = fundBalance(fundId);
+  if(amount > bal && !confirm(`В карантине сейчас ${fmt(bal)} — вы указали больше. Продолжить всё равно?`)) return;
+  if(!confirm(`Вернуть клиенту ${fmt(amount)}? Это спишет сумму из карантина без распределения.`)) return;
+  state.ledger.push({id:'lg'+Date.now(), date:new Date().toISOString(), fundId, type:'out', amount, comment:`Возврат клиенту: ${comment}`, source:'возврат аванса', author: currentUser||'—'});
+  document.getElementById('qAmount').value='';
+  document.getElementById('qComment').value='';
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- BULK IMPORT FROM ДДС ---------------- */
+let pendingDDSRows = [];
+
+function parseDDSAmount(str){
+  const cleaned = String(str).trim().replace(/\s/g,'').replace(',', '.');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
+function parseDDSDate(str){
+  const m = String(str).trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if(!m) return null;
+  const [, d, mo, y] = m;
+  return new Date(`${y}-${mo}-${d}T12:00:00`);
+}
+
+function parseDDSImport(){
+  const text = document.getElementById('ddsImportText').value;
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const rows = [];
+  lines.forEach(line=>{
+    const cols = line.split('\t').map(c=>c.trim());
+    if(cols.length < 4) return;
+    const date = parseDDSDate(cols[2]);
+    if(!date) return; // пропускаем заголовок и битые строки
+    const amount = parseDDSAmount(cols[3]);
+    if(!amount) return;
+    const wallet = cols[4] || '';
+    const object = cols[5] || '';
+    const counterparty = cols[7] || '';
+    const purpose = cols[8] || '';
+    const article = cols[9] || '';
+    const isAdvance = /предоплат/i.test(purpose) || /предоплат/i.test(article);
+    rows.push({date, dateDisplay:cols[2], amount, wallet, object, counterparty, purpose, article, isAdvance, include:true, manualFundId:''});
+  });
+  pendingDDSRows = rows;
+  renderDDSPreview();
+}
+
+function toggleDDSInclude(i){ pendingDDSRows[i].include = !pendingDDSRows[i].include; renderDDSPreview(); }
+function toggleDDSAdvance(i){ pendingDDSRows[i].isAdvance = !pendingDDSRows[i].isAdvance; renderDDSPreview(); }
+function setDDSManualFund(i, fundId){ pendingDDSRows[i].manualFundId = fundId; renderDDSPreview(); }
+
+function simulateDDSDistribution(rows){
+  // Прогоняем те же расчёты, что и при реальном проведении, но откатываем
+  // временные записи журнала сразу после подсчёта — это только предпросмотр.
+  const originalLength = state.ledger.length;
+  const aggregate = {};
+  const quarantineFund = state.funds.find(f=>f.base==='quarantine');
+  rows.forEach(r=>{
+    if(r.manualFundId){
+      aggregate[r.manualFundId] = (aggregate[r.manualFundId]||0) + r.amount;
+      state.ledger.push({id:'sim', date:r.date.toISOString(), fundId:r.manualFundId, type:'in', amount:r.amount});
+    } else if(r.isAdvance){
+      if(quarantineFund){
+        aggregate[quarantineFund.id] = (aggregate[quarantineFund.id]||0) + r.amount;
+        state.ledger.push({id:'sim', date:r.date.toISOString(), fundId:quarantineFund.id, type:'in', amount:r.amount});
+      }
+    } else {
+      const steps = computeWaterfall(r.amount, false, null);
+      steps.forEach(s=>{
+        if(s.amount===0) return;
+        aggregate[s.fundId] = (aggregate[s.fundId]||0) + s.amount;
+        state.ledger.push({id:'sim', date:r.date.toISOString(), fundId:s.fundId, type:'in', amount:s.amount});
+      });
+    }
+  });
+  state.ledger.length = originalLength; // откат временных записей
+  return aggregate;
+}
+
+function renderDDSPreview(){
+  const container = document.getElementById('ddsPreview');
+  if(!pendingDDSRows.length){
+    container.innerHTML = document.getElementById('ddsImportText').value.trim() ? '<div class="empty">Не удалось распознать ни одной строки — проверьте формат (даты вида ДД.ММ.ГГГГ, колонки разделены табуляцией).</div>' : '';
+    return;
+  }
+  const includedRows = pendingDDSRows.filter(r=>r.include);
+  const includedCount = includedRows.length;
+  const includedSum = includedRows.reduce((s,r)=>s+r.amount,0);
+  const fundOptions = state.funds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+  let html = `<table style="margin-top:14px;"><thead><tr>
+    <th></th><th>Дата</th><th>Контрагент</th><th>Назначение</th><th class="num">Сумма</th><th>Аванс?</th><th>Куда</th>
+  </tr></thead><tbody>`;
+  pendingDDSRows.forEach((r,i)=>{
+    html += `<tr style="${r.include?'':'opacity:.4;'}">
+      <td><input type="checkbox" ${r.include?'checked':''} onchange="toggleDDSInclude(${i})"></td>
+      <td>${r.dateDisplay}</td>
+      <td>${r.counterparty || '—'}</td>
+      <td>${r.purpose || '—'}${r.object?` <span class="fund-sub">(${r.object})</span>`:''}</td>
+      <td class="num">${fmt(r.amount)}</td>
+      <td><input type="checkbox" ${r.isAdvance?'checked':''} ${r.manualFundId?'disabled':''} onchange="toggleDDSAdvance(${i})"></td>
+      <td>
+        <select class="status-select" onchange="setDDSManualFund(${i}, this.value)">
+          <option value="">Авто-расчёт</option>
+          ${state.funds.map(f=>`<option value="${f.id}" ${r.manualFundId===f.id?'selected':''}>→ ${f.name}</option>`).join('')}
+        </select>
+      </td>
+    </tr>`;
+  });
+  html += `</tbody></table>
+    <div class="wf-note" style="margin-top:10px;">Выбрано к проведению: ${includedCount} из ${pendingDDSRows.length}, на сумму ${fmt(includedSum)}. В колонке «Куда» можно направить конкретную строку целиком в один фонд, минуя расчёт — например, если знаете, что это поступление должно уйти именно на производство или именно в дивиденды.</div>`;
+
+  if(includedCount){
+    const aggregate = simulateDDSDistribution(includedRows);
+    html += `<div class="waterfall" style="margin-top:16px;">
+      <div class="wf-step" style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:4px;">
+        <div class="wf-label">Итоговое распределение по всем отмеченным строкам</div><div></div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;text-align:right;">${fmt(includedSum)}</div>
+      </div>`;
+    state.funds.forEach(f=>{
+      const amount = aggregate[f.id];
+      if(!amount) return;
+      const pct = includedSum ? (amount/includedSum*100) : 0;
+      const color = f.base==='quarantine' ? 'gold' : f.base==='revenue' ? 'gold' : f.base==='fact' ? 'rust' : 'green';
+      html += `<div class="wf-step">
+        <div><div class="wf-label">${f.name}</div><div class="wf-sub">${baseLabel(f)}</div></div>
+        <div class="wf-bar-track"><div class="wf-bar-fill ${color}" style="width:${Math.min(100,pct)}%"></div></div>
+        <div class="wf-amt">${fmt(amount)}</div>
+      </div>`;
+    });
+    html += `<div class="wf-note">Строки с выбором «Авто-расчёт» считаются по текущим нормативам и открытым обязательствам; строки, где указан конкретный фонд в «Куда», идут туда целиком, без расчёта.</div>
+    </div>`;
+  }
+
+  html += `<div class="actions-row" style="margin-top:12px;"><button class="btn ghost" onclick="cancelDDSImport()">Отменить</button><button class="btn" onclick="confirmDDSImport()">Провести все отмеченные</button></div>`;
+  container.innerHTML = html;
+}
+
+function cancelDDSImport(){
+  pendingDDSRows = [];
+  document.getElementById('ddsImportText').value = '';
+  renderDDSPreview();
+}
+
+async function confirmDDSImport(){
+  const quarantineFund = state.funds.find(f=>f.base==='quarantine');
+  const toImport = pendingDDSRows.filter(r=>r.include);
+  if(!toImport.length){ alert('Нет отмеченных строк для проведения.'); return; }
+  toImport.forEach(r=>{
+    const isoDate = r.date.toISOString();
+    const comment = `ДДС-импорт: ${r.counterparty}${r.purpose?' — '+r.purpose:''}`;
+    const txId = 'tx'+Date.now()+Math.random().toString(36).slice(2);
+    if(r.manualFundId){
+      state.ledger.push({id:'lg'+Date.now()+Math.random().toString(36).slice(2), date:isoDate, fundId:r.manualFundId, type:'in', amount:r.amount, comment:`${comment} (вручную)`, source:'ддс-импорт', author: currentUser||'—', txId});
+    } else if(r.isAdvance){
+      if(quarantineFund){
+        state.ledger.push({id:'lg'+Date.now()+Math.random().toString(36).slice(2), date:isoDate, fundId:quarantineFund.id, type:'in', amount:r.amount, comment, source:'ддс-импорт', author: currentUser||'—', txId});
+      }
+    } else {
+      const steps = computeWaterfall(r.amount, false, null);
+      steps.forEach(s=>{
+        if(s.amount===0) return;
+        state.ledger.push({id:'lg'+Date.now()+Math.random().toString(36).slice(2), date:isoDate, fundId:s.fundId, type:'in', amount:s.amount, comment, source:'ддс-импорт', author: currentUser||'—', txId});
+      });
+    }
+    state.transactions.push({id:txId, date:isoDate, amount:r.amount, source:r.counterparty||'ДДС-импорт', contract:r.object||'—', restricted:r.isAdvance && !r.manualFundId});
+  });
+  pendingDDSRows = [];
+  document.getElementById('ddsImportText').value = '';
+  await saveState();
+  renderAll();
+}
+
+function calcIncome(){
+  const amount = Number(document.getElementById('inAmount').value);
+  const source = document.getElementById('inSource').value || 'Без названия';
+  const contract = document.getElementById('inContract').value || '—';
+  const restricted = document.getElementById('inRestricted').checked;
+  const obligationId = document.getElementById('inObligation').value || null;
+  if(!amount || amount<=0){ alert('Укажите сумму поступления.'); return; }
+  const steps = computeWaterfall(amount, restricted, obligationId);
+  pendingIncome = {amount, source, contract, restricted, obligationId, steps};
+  renderIncomeCalc();
+}
+
+function renderIncomeCalc(){
+  const container = document.getElementById('incomeWaterfall');
+  if(!pendingIncome){ container.innerHTML = '<div class="empty">Заполните форму выше и нажмите «Рассчитать распределение».</div>'; return; }
+  let html = `<div class="waterfall"><div class="wf-step" style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:4px;">
+    <div class="wf-label">Поступление: ${pendingIncome.source}</div><div></div><div style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;text-align:right;">${fmt(pendingIncome.amount)}</div></div>`;
+  pendingIncome.steps.forEach((s,i)=>{
+    const pct = Math.max(0, Math.min(100, s.pct));
+    html += `<div class="wf-step">
+      <div><div class="wf-label">${s.label}</div><div class="wf-sub">${s.sub}</div></div>
+      <div class="wf-bar-track"><div class="wf-bar-fill ${s.color}" style="width:${pct}%"></div></div>
+      <input class="wf-amt-input" type="number" id="wfStep-${i}" value="${Math.round(s.amount)}">
+    </div>`;
+  });
+  html += `<div class="wf-note">Это расчёт «как надо» по текущим нормативам. Проверьте суммы (при необходимости поправьте) и нажмите «Провести по факту» — только тогда это станет реальным движением по фондам.</div>
+    <div class="actions-row" style="margin-top:14px;"><button class="btn ghost" onclick="cancelIncomeCalc()">Отменить</button><button class="btn" onclick="confirmIncome()">Провести по факту</button></div></div>`;
+  container.innerHTML = html;
+}
+
+function cancelIncomeCalc(){
+  pendingIncome = null;
+  renderIncomeCalc();
+}
+
+async function confirmIncome(){
+  if(!pendingIncome) return;
+  const now = new Date().toISOString();
+  const txId = 'tx'+Date.now()+Math.random().toString(36).slice(2);
+  pendingIncome.steps.forEach((s,i)=>{
+    const input = document.getElementById(`wfStep-${i}`);
+    const amount = Number(input.value)||0;
+    if(amount===0) return;
+    state.ledger.push({
+      id:'lg'+Date.now()+i, date:now, fundId:s.fundId, type:'in', amount,
+      comment: `Поступление: ${pendingIncome.source} (${pendingIncome.contract})`, source:'поступление', author: currentUser||'—', txId
+    });
+  });
+  state.transactions.push({id:txId, date:now, amount:pendingIncome.amount, source:pendingIncome.source, contract:pendingIncome.contract, restricted:pendingIncome.restricted});
+
+  document.getElementById('inAmount').value='';
+  document.getElementById('inSource').value='';
+  document.getElementById('inContract').value='';
+  document.getElementById('inRestricted').checked=false;
+  document.getElementById('inObligation').value='';
+  pendingIncome = null;
+
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- OBLIGATIONS ---------------- */
+async function addObligation(){
+  const fundId = document.getElementById('obFund').value;
+  const desc = document.getElementById('obDesc').value;
+  const amount = Number(document.getElementById('obAmount').value);
+  const due = document.getElementById('obDue').value;
+  if(!fundId){ alert('Нет ни одного фонда с логикой «по факту обязательств» — сначала создайте его в справочнике фондов.'); return; }
+  if(!desc || !amount){ alert('Заполните описание и сумму.'); return; }
+  state.obligations.push({id:'ob'+Date.now(), fundId, desc, amount, due, status:'open', paid:0});
+  document.getElementById('obDesc').value='';
+  document.getElementById('obAmount').value='';
+  document.getElementById('obDue').value='';
+  await saveState();
+  renderAll();
+}
+
+async function payObligation(id){
+  const ob = state.obligations.find(o=>o.id===id);
+  if(!ob) return;
+  const remaining = ob.amount - (ob.paid||0);
+  const input = prompt(`Сколько оплатить сейчас? Остаток по обязательству: ${fmt(remaining)}`, remaining);
+  if(input===null) return;
+  const amount = Number(input);
+  if(!amount || amount<=0){ alert('Некорректная сумма.'); return; }
+  const pay = Math.min(amount, remaining);
+  ob.paid = (ob.paid||0) + pay;
+  if(ob.paid >= ob.amount) ob.status = 'closed';
+  state.ledger.push({id:'lg'+Date.now(), date:new Date().toISOString(), fundId:ob.fundId, type:'out', amount:pay, comment:`Оплата: ${ob.desc}`, source:'обязательство', author: currentUser||'—'});
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- LEDGER (manual entries) ---------------- */
+async function addLedgerEntry(){
+  const fundId = document.getElementById('ldFund').value;
+  const type = document.getElementById('ldType').value;
+  const amount = Number(document.getElementById('ldAmount').value);
+  const comment = document.getElementById('ldComment').value || '—';
+  if(!amount || amount<=0){ alert('Укажите сумму.'); return; }
+  state.ledger.push({id:'lg'+Date.now(), date:new Date().toISOString(), fundId, type, amount, comment, source:'вручную', author: currentUser||'—'});
+  document.getElementById('ldAmount').value='';
+  document.getElementById('ldComment').value='';
+  await saveState();
+  renderAll();
+}
+
+async function editLedgerEntry(id){
+  const e = state.ledger.find(x=>x.id===id);
+  if(!e) return;
+  const newAmount = prompt('Новая сумма:', e.amount);
+  if(newAmount===null) return;
+  const newComment = prompt('Новый комментарий:', e.comment||'');
+  if(newComment===null) return;
+  e.amount = Number(newAmount) || e.amount;
+  e.comment = newComment;
+  e.author = currentUser || e.author || '—';
+  await saveState();
+  renderAll();
+}
+
+async function deleteLedgerEntry(id){
+  if(!confirm('Удалить это движение? Остатки фондов пересчитаются автоматически.')) return;
+  state.ledger = state.ledger.filter(e=>e.id!==id);
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- REQUESTS ---------------- */
+async function addRequest(){
+  const initiator = document.getElementById('rqInitiator').value;
+  const fundId = document.getElementById('rqFund').value;
+  const amount = Number(document.getElementById('rqAmount').value);
+  const priority = document.getElementById('rqPriority').value;
+  const desc = document.getElementById('rqDesc').value;
+  const mandatory = document.getElementById('rqMandatory').value;
+  if(!initiator || !amount || !desc){ alert('Заполните инициатора, описание и сумму.'); return; }
+  state.requests.push({id:'rq'+Date.now(), date:new Date().toISOString(), initiator, fundId, amount, priority, desc, mandatory, status:'pending', paid:false});
+  document.getElementById('rqInitiator').value='';
+  document.getElementById('rqAmount').value='';
+  document.getElementById('rqDesc').value='';
+  await saveState();
+  renderAll();
+}
+
+async function setRequestStatus(id, status){
+  const rq = state.requests.find(r=>r.id===id);
+  if(!rq) return;
+  rq.status = status;
+  await saveState();
+  renderAll();
+}
+
+async function payRequest(id){
+  const rq = state.requests.find(r=>r.id===id);
+  if(!rq || rq.paid) return;
+  state.ledger.push({id:'lg'+Date.now(), date:new Date().toISOString(), fundId:rq.fundId, type:'out', amount:Number(rq.amount), comment:`Заявка: ${rq.desc} (${rq.initiator})`, source:'заявка', author: currentUser||'—'});
+  rq.paid = true;
+  rq.status = 'approved';
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- SETTINGS ---------------- */
+async function updateFundSetting(id, field, value){
+  const f = fund(id);
+  if(!f) return;
+  const textFields = ['responsible','name','base'];
+  if(!textFields.includes(field)){
+    const oldValue = f[field];
+    const newValue = Number(value);
+    if(oldValue !== newValue){
+      state.normsHistory.push({id:'nh'+Date.now(), date:new Date().toISOString(), fundId:id, field, oldValue, newValue, author: currentUser||'—'});
+    }
+    f[field] = newValue;
+  } else if(field==='base'){
+    const oldValue = f.base;
+    if(oldValue !== value){
+      state.normsHistory.push({id:'nh'+Date.now(), date:new Date().toISOString(), fundId:id, field:'base', oldValue, newValue:value, author: currentUser||'—'});
+    }
+    f.base = value;
+  } else {
+    f[field] = value;
+  }
+  await saveState();
+  renderAll();
+}
+
+async function addFund(){
+  const name = document.getElementById('nfName').value;
+  const base = document.getElementById('nfBase').value;
+  const norm = Number(document.getElementById('nfNorm').value)||0;
+  const responsible = document.getElementById('nfResponsible').value || '—';
+  const initialBalance = Number(document.getElementById('nfInitial').value)||0;
+  if(!name){ alert('Укажите название фонда.'); return; }
+  const id = 'f'+Date.now();
+  state.funds.push({id, name, base, norm, min:0, cap:0, responsible});
+  if(initialBalance){
+    state.ledger.push({id:'lg'+Date.now(), date:new Date().toISOString(), fundId:id, type:'in', amount:initialBalance, comment:'Начальный остаток при создании фонда', source:'начальный остаток', author: currentUser||'—'});
+  }
+  document.getElementById('nfName').value='';
+  document.getElementById('nfNorm').value='';
+  document.getElementById('nfResponsible').value='';
+  document.getElementById('nfInitial').value='';
+  await saveState();
+  renderAll();
+}
+
+async function deleteFund(id){
+  const f = fund(id);
+  if(!f) return;
+  if(f.base==='fact'){
+    const hasOpenObligations = state.obligations.some(o=>o.fundId===id && o.status==='open');
+    if(hasOpenObligations){ alert('У этого фонда есть открытые обязательства — сначала закройте или перенесите их на другой фонд.'); return; }
+  }
+  if(!confirm(`Удалить фонд «${f.name}»? История движений по нему останется в журнале, но сам фонд исчезнет из справочника.`)) return;
+  state.funds = state.funds.filter(x=>x.id!==id);
+  await saveState();
+  renderAll();
+}
+
+async function saveTaxDue(){
+  state.taxDue = { date: document.getElementById('taxDueDate').value, amount: Number(document.getElementById('taxDueAmount').value) };
+  await saveState();
+  renderAll();
+}
+
+async function resetAll(){
+  if(!confirm('Удалить все данные и вернуть систему к начальным нормативам? Это затронет всех, у кого открыта страница.')) return;
+  state = defaultState();
+  pendingIncome = null;
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- STATUS / ALERTS ---------------- */
+function fundStatus(f){
+  const bal = fundBalance(f.id);
+  if(f.base==='quarantine') return {label:'вне распределения', color:'mono', pct:null};
+  if(bal < 0) return {label:'перерасход', color:'rust', pct:0};
+  if(f.base==='fact'){
+    const need = openObligationsSum(f.id);
+    if(need===0) return {label:'обязательств нет', color:'green', pct:100};
+    const pct = bal/need*100;
+    if(pct>=100) return {label:'обеспечено', color:'green', pct};
+    if(pct>=75) return {label:'близко к норме', color:'gold', pct};
+    return {label:'дефицит', color:'rust', pct};
+  }
+  if(f.min && bal < f.min) return {label:'ниже минимума', color:'rust', pct:(bal/f.min*100)};
+  if(f.base==='margin' && f.cap && bal>=f.cap) return {label:'потолок достигнут', color:'green', pct:100};
+  return {label:'в норме', color:'green', pct:100};
+}
+function fundNeed(f){
+  if(f.base==='fact') return openObligationsSum(f.id);
+  if(f.min) return f.min;
+  return null;
+}
+
+function buildUpcoming(){
+  const items = [];
+  const now = new Date(); now.setHours(0,0,0,0);
+  state.obligations.filter(o=>o.status==='open' && o.due).forEach(o=>{
+    const due = new Date(o.due);
+    const daysLeft = Math.round((due-now)/(1000*60*60*24));
+    const f = fund(o.fundId);
+    items.push({label:o.desc, amount:o.amount-(o.paid||0), daysLeft, fundName:f?f.name:null});
+  });
+  if(state.taxDue && state.taxDue.date && state.taxDue.amount>0){
+    const due = new Date(state.taxDue.date);
+    const daysLeft = Math.round((due-now)/(1000*60*60*24));
+    items.push({label:'Налог (ЕНС)', amount:state.taxDue.amount, daysLeft, fundName:null});
+  }
+  return items.filter(i=>i.daysLeft<=14).sort((a,b)=>a.daysLeft-b.daysLeft);
+}
+
+function buildAlerts(){
+  const alerts = [];
+  state.funds.forEach(f=>{
+    if(f.base==='quarantine') return;
+    const bal = fundBalance(f.id);
+    if(bal < 0) alerts.push({level:'rust', tag:'Перерасход', text:`Фонд «${f.name}» ушёл в минус: ${fmt(bal)}.`});
+    if(f.base==='fact'){
+      const need = openObligationsSum(f.id);
+      if(need > bal) alerts.push({level:'rust', tag:'Дефицит', text:`«${f.name}»: нужно ${fmt(need)}, накоплено ${fmt(bal)}. Не хватает ${fmt(need-bal)}.`});
+    }
+    if(f.min && bal>=0 && bal < f.min) alerts.push({level:'gold', tag:'Ниже порога', text:`Фонд «${f.name}»: ${fmt(bal)} при минимуме ${fmt(f.min)}.`});
+    if(f.base==='margin' && f.cap && bal>=f.cap) alerts.push({level:'gold', tag:'Потолок', text:`Фонд «${f.name}» достиг потолка ${fmt(f.cap)}. Дальнейшие % можно перенаправить в другой фонд.`});
+  });
+  const taxFunds = state.funds.filter(f=>f.base==='revenue');
+  if(state.taxDue && state.taxDue.amount>0 && taxFunds[0]){
+    const taxBal = fundBalance(taxFunds[0].id);
+    if(taxBal < state.taxDue.amount) alerts.push({level:'rust', tag:'Налог', text:`К сроку ${state.taxDue.date||'—'} нужно ${fmt(state.taxDue.amount)}, в фонде «${taxFunds[0].name}» ${fmt(taxBal)}.`});
+  }
+  const unpaidApproved = state.requests.filter(r=>r.status==='approved' && !r.paid);
+  if(unpaidApproved.length) alerts.push({level:'gold', tag:'Заявки', text:`${unpaidApproved.length} одобренных заявок ожидают оплаты.`});
+
+  const lastBB = [...state.bankBalances].sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+  if(lastBB){
+    const atDate = new Date(lastBB.date); atDate.setHours(23,59,59,999);
+    const diff = lastBB.amount - fundsGrandTotalAt(atDate);
+    if(Math.abs(diff) >= 1){
+      alerts.push({level:'gold', tag:'Расхождение со счётом', text:`По сверке от ${new Date(lastBB.date).toLocaleDateString('ru-RU')} разница между фактом на счетах и суммой по фондам — ${fmt(diff)}. Проверьте «Движение по фондам».`});
+    }
+  }
+  return alerts;
+}
+
+/* ---------------- RENDER ---------------- */
+function renderDashboard(){
+  const opFunds = state.funds.filter(f=>f.base!=='quarantine');
+  const quarantineFunds = state.funds.filter(f=>f.base==='quarantine');
+  const advancesTotal = quarantineFunds.reduce((s,f)=>s+fundBalance(f.id),0);
+  const totalBalance = opFunds.reduce((s,f)=>s+fundBalance(f.id),0);
+  const totalNeed = openObligationsSum();
+  const free = totalBalance - totalNeed;
+  const statuses = opFunds.map(fundStatus);
+  const counts = {green:0, gold:0, rust:0};
+  statuses.forEach(s=>{ if(counts[s.color]!==undefined) counts[s.color]++; });
+
+  const lastBB = [...state.bankBalances].sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+  let bbCard = `<div class="card"><div class="label">Сверка со счётом</div><div class="value" style="font-size:14px;color:var(--ink-soft);">нет данных</div></div>`;
+  if(lastBB){
+    const atDate = new Date(lastBB.date); atDate.setHours(23,59,59,999);
+    const fundsTotalThen = fundsGrandTotalAt(atDate);
+    const diff = lastBB.amount - fundsTotalThen;
+    bbCard = `<div class="card">
+      <div class="label">Сверка со счётом (${new Date(lastBB.date).toLocaleDateString('ru-RU')})</div>
+      <div class="value ${Math.abs(diff)<1 ? 'green' : 'rust'}" style="font-size:18px;">${Math.abs(diff)<1 ? 'сходится' : (diff>0?'+':'')+fmt(diff)}</div>
+    </div>`;
+  }
+
+  document.getElementById('dashCards').innerHTML = `
+    <div class="card"><div class="label">Всего в фондах (без авансов)</div><div class="value">${fmt(totalBalance)}</div></div>
+    <div class="card"><div class="label">Авансы от клиентов (карантин)</div><div class="value" style="color:var(--gold);">${fmt(advancesTotal)}</div></div>
+    <div class="card"><div class="label">Нужно по обязательствам</div><div class="value">${fmt(totalNeed)}</div></div>
+    <div class="card"><div class="label">Свободно</div><div class="value ${free<0?'rust':'green'}">${fmt(free)}</div></div>
+    <div class="card"><div class="label">Статус фондов</div>
+      <div class="status-row">
+        <span class="status-count"><span class="dot green"></span>${counts.green}</span>
+        <span class="status-count"><span class="dot gold"></span>${counts.gold}</span>
+        <span class="status-count"><span class="dot rust"></span>${counts.rust}</span>
+      </div>
+    </div>
+    ${bbCard}`;
+
+  const upcoming = buildUpcoming();
+  document.getElementById('upcomingList').innerHTML = upcoming.length
+    ? upcoming.map(u=>{
+        const color = u.daysLeft<0 ? 'rust' : u.daysLeft<=3 ? 'rust' : 'gold';
+        const dayLabel = u.daysLeft<0 ? `просрочено на ${Math.abs(u.daysLeft)} дн.` : u.daysLeft===0 ? 'сегодня' : `через ${u.daysLeft} дн.`;
+        return `<div class="alert-item ${color==='gold'?'gold':''}"><span class="tag">${dayLabel}</span>${u.label}${u.fundName?` (${u.fundName})`:''} — ${fmt(u.amount)}</div>`;
+      }).join('')
+    : '<div class="empty">Ничего срочного в ближайшие 14 дней.</div>';
+
+  const alerts = buildAlerts();
+  document.getElementById('alertsHint').textContent = alerts.length ? `${alerts.length} активных` : 'всё в норме';
+  document.getElementById('alertsList').innerHTML = alerts.length
+    ? alerts.map(a=>`<div class="alert-item ${a.level==='gold'?'gold':''}"><span class="tag">${a.tag}</span>${a.text}</div>`).join('')
+    : '<div class="empty">Сигналов нет.</div>';
+
+  renderTotalTrendChart();
+
+  const rows = opFunds.map(f=>({f, st:fundStatus(f), need:fundNeed(f), bal:fundBalance(f.id)}))
+    .sort((a,b)=>({rust:0,gold:1,green:2}[a.st.color]) - ({rust:0,gold:1,green:2}[b.st.color]));
+
+  document.getElementById('dashFundsBody').innerHTML = rows.map(({f,st,need,bal})=>`
+    <tr>
+      <td class="fund-name">${f.name}</td>
+      <td>${f.responsible}</td>
+      <td class="num">${fmt(bal)}</td>
+      <td class="num">${need!==null ? fmt(need) : '—'}</td>
+      <td class="num">${st.pct!==null ? Math.round(st.pct)+'%' : '—'}</td>
+      <td><span class="pill ${st.color}">${st.label}</span></td>
+    </tr>`).join('');
+}
+
+function renderFundsView(){
+  const groups = [
+    {id:'quarantine', label:'Карантин'},
+    {id:'revenue', label:'Фонды от выручки'},
+    {id:'fact', label:'По факту обязательств (производство и т.п.)'},
+    {id:'margin', label:'Фонды от маржи (собственника)'},
+    {id:'weight', label:'Операционные расходы (опекс-пул)'}
+  ];
+  document.getElementById('fundsBody').innerHTML = groups.map(g=>{
+    const list = state.funds.filter(f=>f.base===g.id);
+    if(!list.length) return '';
+    const header = `<tr><td colspan="8" style="background:var(--paper-dim);font-weight:600;font-family:'Fraunces',serif;font-size:12.5px;letter-spacing:.3px;">${g.label}</td></tr>`;
+    const rows = list.map(f=>{
+      const bal = fundBalance(f.id);
+      const st = fundStatus(f);
+      const need = fundNeed(f);
+      const diff = need!==null ? bal-need : null;
+      return `<tr>
+        <td><div class="fund-name">${f.name}</div><div class="fund-sub">${baseLabel(f)}</div></td>
+        <td>${f.responsible}</td>
+        <td class="num">${fmt(bal)}</td>
+        <td class="num">${need!==null ? fmt(need) : '—'}</td>
+        <td class="num">${diff!==null ? fmt(diff) : '—'}</td>
+        <td class="num">${st.pct!==null ? Math.round(st.pct)+'%' : '—'}</td>
+        <td><span class="pill ${st.color}">${st.label}</span></td>
+        <td><button class="btn ghost small" onclick="goToFundHistory('${f.id}')">История</button></td>
+      </tr>`;
+    }).join('');
+    return header+rows;
+  }).join('');
+
+  const obFundSelect = document.getElementById('obFund');
+  if(obFundSelect){
+    const factFunds = state.funds.filter(f=>f.base==='fact');
+    obFundSelect.innerHTML = factFunds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('') || '<option value="">— нет фондов «по факту» —</option>';
+  }
+
+  document.getElementById('obligationsBody').innerHTML = state.obligations.length
+    ? state.obligations.map(o=>{
+        const paid = o.paid||0;
+        const remaining = o.amount - paid;
+        const f = fund(o.fundId);
+        return `<tr>
+          <td>${o.desc}</td>
+          <td>${f?f.name:'—'}</td>
+          <td>${o.due||'—'}</td>
+          <td class="num">${fmt(o.amount)}</td>
+          <td class="num">${fmt(paid)}</td>
+          <td class="num">${fmt(remaining)}</td>
+          <td><span class="pill ${o.status==='open'?'gold':'green'}">${o.status==='open'?'открыто':'закрыто'}</span></td>
+          <td>${o.status==='open' ? `<button class="btn ghost small" onclick="payObligation('${o.id}')">Оплатить</button>` : ''}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--ink-soft);">Нет открытых обязательств.</td></tr>';
+}
+
+function updateQuarantineHint(){
+  const f = fund(document.getElementById('qFund').value);
+  document.getElementById('quarantineHint').textContent = f ? `в карантине сейчас: ${fmt(fundBalance(f.id))}` : '';
+}
+
+function renderIncomeView(){
+  const quarantineFunds = state.funds.filter(f=>f.base==='quarantine');
+  const qSelect = document.getElementById('qFund');
+  const qCurrent = qSelect.value;
+  qSelect.innerHTML = quarantineFunds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('') || '<option value="">— нет фондов-карантинов —</option>';
+  qSelect.value = qCurrent;
+  const qHint = document.getElementById('quarantineHint');
+  const selectedQ = fund(qSelect.value);
+  qHint.textContent = selectedQ ? `в карантине сейчас: ${fmt(fundBalance(selectedQ.id))}` : '';
+  renderReleaseCalc();
+
+  const obSelect = document.getElementById('inObligation');
+  const currentVal = obSelect.value;
+  const openObs = state.obligations.filter(o=>o.status==='open');
+  obSelect.innerHTML = '<option value="">— общий дефицит по всем обязательствам —</option>' +
+    openObs.map(o=>`<option value="${o.id}">${o.desc} (остаток ${fmt(o.amount-(o.paid||0))})</option>`).join('');
+  obSelect.value = currentVal;
+
+  renderIncomeCalc();
+  let backfilled = false;
+  state.transactions.forEach(t=>{ if(!t.id){ t.id = 'tx'+Date.now()+Math.random().toString(36).slice(2); backfilled = true; } });
+  if(backfilled) saveState();
+  const rows = [...state.transactions].reverse().slice(0,50);
+  document.getElementById('incomeLogBody').innerHTML = rows.length ? rows.map(t=>`
+    <tr>
+      <td>${new Date(t.date).toLocaleDateString('ru-RU')}</td>
+      <td>${t.source}</td>
+      <td>${t.contract||'—'}</td>
+      <td class="num">${fmt(t.amount)}</td>
+      <td><span class="pill ${t.restricted?'gold':'green'}">${t.restricted?'аванс от клиента':'распределено'}</span></td>
+      <td><button class="btn ghost small" onclick="deleteTransaction('${t.id}')">✕</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">Пока пусто.</td></tr>';
+}
+
+async function deleteTransaction(id){
+  const t = state.transactions.find(x=>x.id===id);
+  if(!t) return;
+  const linkedCount = t.id ? state.ledger.filter(e=>e.txId===t.id).length : 0;
+  const msg = linkedCount
+    ? `Удалить поступление «${t.source}» на ${fmt(t.amount)}?\n\nЭто также откатит ${linkedCount} связанных движений по фондам (распределение этого поступления) — остатки фондов пересчитаются.`
+    : `Удалить поступление «${t.source}» на ${fmt(t.amount)}?\n\nУ этой записи нет id для автосвязи со старыми движениями по фондам (создана в старой версии) — движения по фондам придётся откатить вручную во вкладке «Движение по фондам», если нужно.`;
+  if(!confirm(msg)) return;
+  state.transactions = state.transactions.filter(x=>x.id!==id);
+  if(t.id) state.ledger = state.ledger.filter(e=>e.txId!==t.id);
+  await saveState();
+  renderAll();
+}
+
+function resetLedgerFilters(){
+  document.getElementById('lfFund').value = '';
+  document.getElementById('lfType').value = '';
+  document.getElementById('lfSource').value = '';
+  document.getElementById('lfFrom').value = '';
+  document.getElementById('lfTo').value = '';
+  renderLedgerView();
+}
+
+function renderLedgerView(){
+  const select = document.getElementById('ldFund');
+  select.innerHTML = state.funds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+
+  const lfFund = document.getElementById('lfFund');
+  const lfFundVal = lfFund.value;
+  lfFund.innerHTML = '<option value="">Все фонды</option>' + state.funds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+  lfFund.value = lfFundVal;
+
+  const lfSource = document.getElementById('lfSource');
+  const lfSourceVal = lfSource.value;
+  const sources = Array.from(new Set(state.ledger.map(e=>e.source).filter(Boolean)));
+  lfSource.innerHTML = '<option value="">Все</option>' + sources.map(s=>`<option value="${s}">${s}</option>`).join('');
+  lfSource.value = lfSourceVal;
+
+  const filterFund = lfFund.value;
+  const filterType = document.getElementById('lfType').value;
+  const filterSource = lfSource.value;
+  const filterFrom = document.getElementById('lfFrom').value;
+  const filterTo = document.getElementById('lfTo').value;
+
+  let filtered = state.ledger.filter(e=>{
+    if(filterFund && e.fundId!==filterFund) return false;
+    if(filterType && e.type!==filterType) return false;
+    if(filterSource && e.source!==filterSource) return false;
+    if(filterFrom && new Date(e.date) < new Date(filterFrom)) return false;
+    if(filterTo){ const to = new Date(filterTo); to.setHours(23,59,59,999); if(new Date(e.date) > to) return false; }
+    return true;
+  });
+
+  document.getElementById('ledgerCount').textContent = `${filtered.length} из ${state.ledger.length} записей`;
+  const rows = [...filtered].reverse();
+  document.getElementById('ledgerBody').innerHTML = rows.length ? rows.map(e=>{
+    const f = fund(e.fundId);
+    return `<tr>
+      <td>${new Date(e.date).toLocaleDateString('ru-RU')}</td>
+      <td>${f?f.name:e.fundId}</td>
+      <td><span class="pill ${e.type==='in'?'green':'rust'}">${e.type==='in'?'пополнение':'списание'}</span></td>
+      <td class="num">${fmt(e.amount)}</td>
+      <td>${e.comment||'—'}</td>
+      <td>${e.author||'—'}</td>
+      <td><span class="pill mono">${e.source||'—'}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn ghost small" onclick="editLedgerEntry('${e.id}')">✎</button>
+        <button class="btn ghost small" onclick="deleteLedgerEntry('${e.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--ink-soft);">Ничего не найдено по этим фильтрам.</td></tr>';
+}
+
+function groupByWeek(items){
+  const map = new Map();
+  items.forEach(it=>{
+    const mon = mondayOf(it.date || new Date());
+    const key = mon.toISOString().slice(0,10);
+    if(!map.has(key)) map.set(key, {start:mon, items:[]});
+    map.get(key).items.push(it);
+  });
+  return Array.from(map.entries())
+    .sort((a,b)=> new Date(b[0]) - new Date(a[0]))
+    .map(([key, val])=>{
+      const end = new Date(val.start); end.setDate(end.getDate()+6);
+      return {key, start:val.start, end, label:`${fmtDateShort(val.start)}–${fmtDateShort(end)}`, items:val.items};
+    });
+}
+
+function renderRequestsView(){
+  const select = document.getElementById('rqFund');
+  select.innerHTML = state.funds.filter(f=>f.base!=='quarantine').map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+
+  const priorityLabel = {critical:'Критично', normal:'Желательно', low:'Можно отложить'};
+  const groups = groupByWeek(state.requests);
+
+  document.getElementById('requestsBody').innerHTML = groups.length
+    ? groups.map(g=>{
+        const header = `<tr><td colspan="7" style="background:var(--paper-dim);font-weight:600;">Неделя ${g.label}</td></tr>`;
+        const rows = [...g.items].reverse().map(r=>{
+          const f = fund(r.fundId);
+          return `<tr>
+            <td>${r.initiator}</td>
+            <td>${f?f.name:'—'}</td>
+            <td>${r.desc}</td>
+            <td class="num">${fmt(r.amount)}</td>
+            <td><span class="pill ${r.priority==='critical'?'rust':r.priority==='normal'?'gold':'mono'}">${priorityLabel[r.priority]}</span></td>
+            <td>
+              <select class="status-select" onchange="setRequestStatus('${r.id}', this.value)">
+                <option value="pending" ${r.status==='pending'?'selected':''}>На рассмотрении</option>
+                <option value="approved" ${r.status==='approved'?'selected':''}>Одобрено</option>
+                <option value="rejected" ${r.status==='rejected'?'selected':''}>Отклонено</option>
+              </select>
+            </td>
+            <td>${r.paid ? '<span class="pill green">оплачено</span>' : (r.status==='approved' ? `<button class="btn small" onclick="payRequest('${r.id}')">Оплатить</button>` : '')}</td>
+          </tr>`;
+        }).join('');
+        return header+rows;
+      }).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--ink-soft);">Заявок пока нет.</td></tr>';
+}
+
+function renderSettingsView(){
+  document.getElementById('settingsBody').innerHTML = state.funds.map(f=>{
+    const noNorm = (f.base==='fact' || f.base==='quarantine');
+    return `<tr>
+      <td><input type="text" value="${f.name}" style="width:160px;font-weight:600;" onchange="updateFundSetting('${f.id}','name',this.value)"></td>
+      <td>
+        <select class="status-select" onchange="updateFundSetting('${f.id}','base',this.value)">
+          ${BASE_OPTIONS.map(o=>`<option value="${o.value}" ${f.base===o.value?'selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </td>
+      <td class="num">${noNorm ? '—' : `<input type="number" value="${f.norm}" style="width:60px;text-align:right;font-family:'IBM Plex Mono',monospace;" onchange="updateFundSetting('${f.id}','norm',this.value)">`}</td>
+      <td class="num"><input type="number" value="${f.min}" style="width:80px;text-align:right;font-family:'IBM Plex Mono',monospace;" onchange="updateFundSetting('${f.id}','min',this.value)"></td>
+      <td class="num">${f.base==='margin' ? `<input type="number" value="${f.cap}" style="width:90px;text-align:right;font-family:'IBM Plex Mono',monospace;" onchange="updateFundSetting('${f.id}','cap',this.value)">` : '—'}</td>
+      <td><input type="text" value="${f.responsible}" style="width:80px;" onchange="updateFundSetting('${f.id}','responsible',this.value)"></td>
+      <td><button class="btn ghost small" onclick="deleteFund('${f.id}')">Удалить</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('taxDueDate').value = state.taxDue.date || '';
+  document.getElementById('taxDueAmount').value = state.taxDue.amount || '';
+
+  document.getElementById('normsHistoryBody').innerHTML = state.normsHistory.length
+    ? [...state.normsHistory].reverse().map(h=>{
+        const f = fund(h.fundId);
+        const fieldLabel = {norm:'Норма/вес', min:'Мин. порог', cap:'Потолок', base:'Логика расчёта'}[h.field] || h.field;
+        return `<tr>
+          <td>${new Date(h.date).toLocaleDateString('ru-RU')}</td>
+          <td>${f?f.name:h.fundId}</td>
+          <td>${fieldLabel}</td>
+          <td class="num">${h.oldValue}</td>
+          <td class="num">${h.newValue}</td>
+          <td>${h.author||'—'}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">Нормативы ещё не менялись.</td></tr>';
+}
+
+/* ---------------- DECISIONS & MONTHLY SUMMARY ---------------- */
+function monthKey(d){
+  const dt = new Date(d);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+}
+function monthLabel(key){
+  const [y,m] = key.split('-');
+  const names = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  return `${names[Number(m)-1]} ${y}`;
+}
+
+async function addDecision(){
+  const fundId = document.getElementById('dcFund').value;
+  const text = document.getElementById('dcText').value;
+  if(!text){ alert('Опишите решение.'); return; }
+  const now = new Date();
+  const start = mondayOf(now);
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  state.decisions.push({
+    id:'dc'+Date.now(), date:now.toISOString(), weekLabel:`${fmtDateShort(start)}–${fmtDateShort(end)}`,
+    fundId, text, author: currentUser||'—'
+  });
+  document.getElementById('dcText').value='';
+  await saveState();
+  renderAll();
+}
+
+/* ---------------- EXPORT ---------------- */
+function downloadBlob(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function toCSV(rows){
+  return '\uFEFF' + rows.map(r=>r.map(cell=>`"${String(cell===undefined||cell===null?'':cell).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+}
+function exportLedgerCSV(){
+  const rows = [['Дата','Фонд','Тип','Сумма','Комментарий','Автор','Источник']];
+  state.ledger.forEach(e=>{
+    const f = fund(e.fundId);
+    rows.push([new Date(e.date).toLocaleDateString('ru-RU'), f?f.name:e.fundId, e.type==='in'?'пополнение':'списание', e.amount, e.comment||'', e.author||'', e.source||'']);
+  });
+  downloadBlob('dvizhenie-po-fondam.csv', toCSV(rows), 'text/csv;charset=utf-8;');
+}
+function exportRequestsCSV(){
+  const rows = [['Дата','Инициатор','Фонд','Описание','Сумма','Приоритет','Обязательность','Статус','Оплачено']];
+  state.requests.forEach(r=>{
+    const f = fund(r.fundId);
+    rows.push([r.date?new Date(r.date).toLocaleDateString('ru-RU'):'', r.initiator, f?f.name:r.fundId, r.desc, r.amount, r.priority, r.mandatory==='yes'?'обязательная':'необязательная', r.status, r.paid?'да':'нет']);
+  });
+  downloadBlob('zayavki.csv', toCSV(rows), 'text/csv;charset=utf-8;');
+}
+function exportObligationsCSV(){
+  const rows = [['Описание','Фонд','Срок','Сумма','Оплачено','Остаток','Статус']];
+  state.obligations.forEach(o=>{
+    const f = fund(o.fundId);
+    rows.push([o.desc, f?f.name:o.fundId, o.due||'', o.amount, o.paid||0, o.amount-(o.paid||0), o.status]);
+  });
+  downloadBlob('obyazatelstva.csv', toCSV(rows), 'text/csv;charset=utf-8;');
+}
+function exportAllJSON(){
+  downloadBlob('fund-system-data.json', JSON.stringify(state, null, 2), 'application/json;charset=utf-8;');
+}
+
+function renderSummaryView(){
+  const fundSelect = document.getElementById('dcFund');
+  fundSelect.innerHTML = state.funds.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+
+  const now = new Date();
+  const start = mondayOf(now); const end = new Date(start); end.setDate(end.getDate()+6);
+  document.getElementById('summaryWeekHint').textContent = `текущая неделя: ${fmtDateShort(start)}–${fmtDateShort(end)}`;
+
+  document.getElementById('decisionsBody').innerHTML = state.decisions.length
+    ? [...state.decisions].reverse().map(d=>{
+        const f = fund(d.fundId);
+        return `<tr>
+          <td>${new Date(d.date).toLocaleDateString('ru-RU')}</td>
+          <td>${d.weekLabel}</td>
+          <td>${f?f.name:'—'}</td>
+          <td>${d.text}</td>
+          <td>${d.author||'—'}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);">Решений пока не записано.</td></tr>';
+
+  if(!state.ledger.length){
+    document.getElementById('monthlySummaryBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);">Пока нет движений — сводке не из чего складываться.</td></tr>';
+    return;
+  }
+  const months = Array.from(new Set(state.ledger.map(e=>monthKey(e.date)))).sort();
+  let rows = [];
+  months.forEach(mk=>{
+    const header = `<tr><td colspan="4" style="background:var(--paper-dim);font-weight:600;">${monthLabel(mk).charAt(0).toUpperCase()+monthLabel(mk).slice(1)}</td></tr>`;
+    let groupRows = '';
+    state.funds.forEach(f=>{
+      const entries = state.ledger.filter(e=>e.fundId===f.id && monthKey(e.date)===mk);
+      if(!entries.length) return;
+      const inSum = entries.filter(e=>e.type==='in').reduce((s,e)=>s+Number(e.amount),0);
+      const outSum = entries.filter(e=>e.type==='out').reduce((s,e)=>s+Number(e.amount),0);
+      groupRows += `<tr><td></td><td class="fund-name">${f.name}</td><td class="num" style="color:var(--green);">${fmt(inSum)}</td><td class="num" style="color:var(--rust);">${fmt(outSum)}</td></tr>`;
+    });
+    rows.push(header+groupRows);
+  });
+  document.getElementById('monthlySummaryBody').innerHTML = rows.join('');
+}
+
+/* ---------------- WEEKLY DYNAMICS ---------------- */
+let selectedDynamicsFundId = null;
+
+function mondayOf(dateInput){
+  const d = new Date(dateInput);
+  const day = d.getDay();
+  const diff = (day===0 ? -6 : 1-day);
+  d.setDate(d.getDate()+diff);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function fmtDateShort(d){ return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}); }
+
+function computeWeeks(){
+  if(!state.ledger.length) return [];
+  const seen = new Map();
+  state.ledger.forEach(e=>{
+    const mon = mondayOf(e.date);
+    const key = mon.toISOString().slice(0,10);
+    if(!seen.has(key)) seen.set(key, mon);
+  });
+  const keys = Array.from(seen.keys()).sort();
+  return keys.map((key,i)=>{
+    const start = seen.get(key);
+    const end = new Date(start); end.setDate(end.getDate()+6); end.setHours(23,59,59,999);
+    return {key, start, end, index:i+1, label:`Неделя ${i+1}`, period:`${fmtDateShort(start)}–${fmtDateShort(end)}`};
+  });
+}
+
+function fundBalanceAt(fundId, atDate){
+  return state.ledger.filter(e=>e.fundId===fundId && new Date(e.date)<=atDate)
+    .reduce((s,e)=> s + (e.type==='in' ? Number(e.amount) : -Number(e.amount)), 0);
+}
+
+function fundsGrandTotalAt(atDate){
+  return state.funds.reduce((s,f)=> s + fundBalanceAt(f.id, atDate), 0);
+}
+function fundsGrandTotalNow(){
+  return state.funds.reduce((s,f)=> s + fundBalance(f.id), 0);
+}
+
+/* ---------------- SIMPLE LINE CHART (no external libs) ---------------- */
+function renderLineChart(containerId, labels, values){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  if(!values || values.length < 2){
+    el.innerHTML = '<div class="empty">Недостаточно данных для графика — нужно минимум 2 недели истории.</div>';
+    return;
+  }
+  const w = 640, h = 170, pad = 28;
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const range = (max - min) || 1;
+  const stepX = (w - 2*pad) / (values.length - 1);
+  const toXY = (v,i) => [pad + i*stepX, h - pad - ((v-min)/range)*(h-2*pad)];
+  const points = values.map((v,i)=>toXY(v,i).join(',')).join(' ');
+  const zeroY = h - pad - ((0-min)/range)*(h-2*pad);
+  const lastColor = values[values.length-1] < 0 ? 'var(--rust)' : 'var(--green)';
+  const dots = values.map((v,i)=>{
+    const [x,y] = toXY(v,i);
+    return `<circle cx="${x}" cy="${y}" r="3" style="fill:${lastColor};"></circle>`;
+  }).join('');
+  const labelEls = labels.map((l,i)=>{
+    if(i!==0 && i!==labels.length-1 && labels.length>6) return '';
+    const [x] = toXY(values[i],i);
+    return `<text x="${x}" y="${h-6}" font-size="9" text-anchor="middle" style="fill:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">${l}</text>`;
+  }).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;">
+    <line x1="${pad}" y1="${zeroY}" x2="${w-pad}" y2="${zeroY}" style="stroke:var(--line);stroke-dasharray:4 4;"></line>
+    <polyline points="${points}" fill="none" style="stroke:${lastColor};stroke-width:2.5px;"></polyline>
+    ${dots}
+    ${labelEls}
+  </svg>`;
+}
+
+function renderTotalTrendChart(){
+  const weeks = computeWeeks();
+  const opFunds = state.funds.filter(f=>f.base!=='quarantine');
+  const values = weeks.map(w => opFunds.reduce((s,f)=> s + fundBalanceAt(f.id, w.end), 0));
+  const labels = weeks.map(w => `Н${w.index}`);
+  renderLineChart('totalTrendChart', labels, values);
+}
+
+let totalWidgetOpen = false;
+function toggleTotalWidget(){
+  totalWidgetOpen = !totalWidgetOpen;
+  renderTotalWidget();
+}
+function renderTotalWidget(){
+  const amountEl = document.getElementById('totalAmountDisplay');
+  const arrowEl = document.getElementById('totalArrow');
+  const breakdownEl = document.getElementById('totalBreakdown');
+  if(!amountEl) return;
+  amountEl.textContent = fmt(fundsGrandTotalNow());
+  arrowEl.textContent = totalWidgetOpen ? '▴' : '▾';
+  breakdownEl.style.display = totalWidgetOpen ? 'block' : 'none';
+  if(totalWidgetOpen){
+    breakdownEl.innerHTML = state.funds.map(f=>{
+      const bal = fundBalance(f.id);
+      return `<div class="total-row"><span>${f.name}</span><span class="num ${bal<0?'rust':''}">${fmt(bal)}</span></div>`;
+    }).join('');
+  }
+}
+
+async function addBankBalance(){
+  const date = document.getElementById('bbDate').value || new Date().toISOString().slice(0,10);
+  const amount = Number(document.getElementById('bbAmount').value);
+  const comment = document.getElementById('bbComment').value || '—';
+  if(!amount || amount<=0){ alert('Укажите сумму.'); return; }
+  state.bankBalances.push({id:'bb'+Date.now(), date, amount, comment, author: currentUser||'—'});
+  document.getElementById('bbAmount').value='';
+  document.getElementById('bbComment').value='';
+  await saveState();
+  renderAll();
+}
+
+async function deleteBankBalance(id){
+  if(!confirm('Удалить эту сверку?')) return;
+  state.bankBalances = state.bankBalances.filter(b=>b.id!==id);
+  await saveState();
+  renderAll();
+}
+
+function renderBankBalances(){
+  const dateInput = document.getElementById('bbDate');
+  if(dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0,10);
+  const rows = [...state.bankBalances].sort((a,b)=> new Date(b.date)-new Date(a.date));
+  document.getElementById('bankBalanceBody').innerHTML = rows.length ? rows.map(b=>{
+    const atDate = new Date(b.date); atDate.setHours(23,59,59,999);
+    const fundsTotal = fundsGrandTotalAt(atDate);
+    const diff = b.amount - fundsTotal;
+    return `<tr>
+      <td>${new Date(b.date).toLocaleDateString('ru-RU')}</td>
+      <td class="num">${fmt(b.amount)}</td>
+      <td class="num">${fmt(fundsTotal)}</td>
+      <td class="num" style="${Math.abs(diff)<1 ? '' : (diff>0?'color:var(--gold);':'color:var(--rust);')}">${diff===0?'сходится':fmt(diff)}</td>
+      <td>${b.comment||'—'}</td>
+      <td>${b.author||'—'} <button class="btn ghost small" style="margin-left:6px;" onclick="deleteBankBalance('${b.id}')">✕</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">Сверок ещё не было — внесите фактический остаток по выписке.</td></tr>';
+}
+
+function fundOperations(fundId){
+  const entries = state.ledger.filter(e=>e.fundId===fundId).sort((a,b)=> new Date(a.date)-new Date(b.date));
+  let running = 0;
+  const withRunning = entries.map(e=>{
+    running += (e.type==='in' ? Number(e.amount) : -Number(e.amount));
+    return {...e, running};
+  });
+  return withRunning.reverse();
+}
+
+function goToFundHistory(fundId){
+  document.querySelector('.nav-btn[data-view="dynamics"]').click();
+  selectFundForDynamics(fundId);
+}
+
+function selectFundForDynamics(fundId){
+  selectedDynamicsFundId = fundId;
+  renderFundHistoryBlock();
+}
+
+function closeFundDynamics(){
+  selectedDynamicsFundId = null;
+  document.getElementById('fundHistoryBlock').style.display = 'none';
+}
+
+function renderDynamicsMatrix(){
+  const weeks = computeWeeks();
+  document.getElementById('dynWeeksHint').textContent = weeks.length ? `${weeks.length} нед.` : '';
+  if(!weeks.length){
+    document.getElementById('dynMatrixHead').innerHTML = '';
+    document.getElementById('dynMatrixBody').innerHTML = '<tr><td style="padding:20px;text-align:center;color:var(--ink-soft);">Пока нет ни одного движения по фондам — заполните «Движение по фондам» или проведите поступление.</td></tr>';
+    return;
+  }
+  const funds = state.funds;
+  document.getElementById('dynMatrixHead').innerHTML = `<tr>
+    <th>Неделя</th><th>Период</th>
+    ${funds.map(f=>`<th class="num"><button class="btn ghost small" style="width:100%;" onclick="selectFundForDynamics('${f.id}')">${f.name}</button></th>`).join('')}
+    <th class="num">Итого</th>
+  </tr>`;
+
+  document.getElementById('dynMatrixBody').innerHTML = weeks.map(w=>{
+    let total = 0;
+    const cells = funds.map(f=>{
+      const bal = fundBalanceAt(f.id, w.end);
+      if(f.base!=='quarantine') total += bal;
+      return `<td class="num" style="${bal<0?'color:var(--rust);':''}">${fmt(bal)}</td>`;
+    }).join('');
+    return `<tr><td class="fund-name">${w.label}</td><td>${w.period}</td>${cells}<td class="num" style="font-weight:600;">${fmt(total)}</td></tr>`;
+  }).join('');
+}
+
+function renderFundHistoryBlock(){
+  const block = document.getElementById('fundHistoryBlock');
+  if(!selectedDynamicsFundId){ block.style.display='none'; return; }
+  const f = fund(selectedDynamicsFundId);
+  if(!f){ block.style.display='none'; return; }
+  block.style.display = 'block';
+  document.getElementById('fundHistoryTitle').textContent = `История фонда: ${f.name}`;
+
+  const weeks = computeWeeks();
+  renderLineChart('fundHistoryChart', weeks.map(w=>`Н${w.index}`), weeks.map(w=>fundBalanceAt(f.id, w.end)));
+
+  document.getElementById('fundHistoryWeeksBody').innerHTML = weeks.length ? weeks.map(w=>{
+    const opening = fundBalanceAt(f.id, new Date(w.start.getTime()-1));
+    const inWeek = state.ledger.filter(e=>e.fundId===f.id && new Date(e.date)>=w.start && new Date(e.date)<=w.end);
+    const inSum = inWeek.filter(e=>e.type==='in').reduce((s,e)=>s+Number(e.amount),0);
+    const outSum = inWeek.filter(e=>e.type==='out').reduce((s,e)=>s+Number(e.amount),0);
+    const closing = fundBalanceAt(f.id, w.end);
+    return `<tr>
+      <td class="fund-name">${w.label}</td><td>${w.period}</td>
+      <td class="num">${fmt(opening)}</td>
+      <td class="num" style="color:var(--green);">${inSum ? '+'+fmt(inSum) : fmt(0)}</td>
+      <td class="num" style="color:var(--rust);">${outSum ? '−'+fmt(outSum) : fmt(0)}</td>
+      <td class="num" style="font-weight:600;">${fmt(closing)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">Движений ещё не было.</td></tr>';
+
+  const ops = fundOperations(f.id);
+  document.getElementById('fundHistoryOpsBody').innerHTML = ops.length ? ops.map(e=>`
+    <tr>
+      <td>${new Date(e.date).toLocaleDateString('ru-RU')}</td>
+      <td><span class="pill ${e.type==='in'?'green':'rust'}">${e.type==='in'?'пополнение':'списание'}</span></td>
+      <td class="num">${fmt(e.amount)}</td>
+      <td class="num">${fmt(e.running)}</td>
+      <td>${e.comment||'—'}</td>
+      <td>${e.author||'—'}</td>
+      <td><span class="pill mono">${e.source||'—'}</span></td>
+    </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--ink-soft);">Операций ещё не было.</td></tr>';
+}
+
+function renderDynamics(){
+  renderBankBalances();
+  renderDynamicsMatrix();
+  renderFundHistoryBlock();
+}
+
+/* ---------------- FLOW TREE (Схема потоков) ---------------- */
+let flowActivePreset = 'all';
+
+function flowPeriodRange(preset){
+  const now = new Date();
+  let from = null, to = null;
+  if(preset==='week'){ from = mondayOf(now); to = new Date(); }
+  else if(preset==='month'){ from = new Date(now.getFullYear(), now.getMonth(), 1); to = new Date(); }
+  else if(preset==='quarter'){ const q = Math.floor(now.getMonth()/3); from = new Date(now.getFullYear(), q*3, 1); to = new Date(); }
+  else if(preset==='year'){ from = new Date(now.getFullYear(), 0, 1); to = new Date(); }
+  else { return {from:null, to:null}; } // 'all'
+  return {from, to};
+}
+
+function applyFlowPreset(preset){
+  flowActivePreset = preset;
+  document.querySelectorAll('.flow-presets [data-preset]').forEach(b=>b.classList.toggle('active', b.dataset.preset===preset));
+  const {from, to} = flowPeriodRange(preset);
+  document.getElementById('flowFrom').value = from ? from.toISOString().slice(0,10) : '';
+  document.getElementById('flowTo').value = to ? to.toISOString().slice(0,10) : '';
+  renderFlowTree();
+}
+
+document.querySelectorAll('.flow-presets [data-preset]').forEach(btn=>{
+  btn.addEventListener('click', ()=> applyFlowPreset(btn.dataset.preset));
+});
+['flowFrom','flowTo'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('change', ()=>{
+    document.querySelectorAll('.flow-presets [data-preset]').forEach(b=>b.classList.remove('active'));
+    flowActivePreset = 'custom';
+    renderFlowTree();
+  });
+});
+
+function flowRangeFromInputs(){
+  const fromVal = document.getElementById('flowFrom')?.value;
+  const toVal = document.getElementById('flowTo')?.value;
+  const from = fromVal ? new Date(fromVal) : null;
+  let to = toVal ? new Date(toVal) : null;
+  if(to) to.setHours(23,59,59,999);
+  return {from, to};
+}
+
+function computeFlowData(){
+  const {from, to} = flowRangeFromInputs();
+  const entries = state.ledger.filter(e=>{
+    const d = new Date(e.date);
+    if(from && d < from) return false;
+    if(to && d > to) return false;
+    return true;
+  });
+
+  const totalIn = entries.filter(e=>e.type==='in').reduce((s,e)=>s+Number(e.amount),0);
+  const totalOut = entries.filter(e=>e.type==='out').reduce((s,e)=>s+Number(e.amount),0);
+
+  const groupsMap = new Map(); // responsible -> {name, in, out, funds:[]}
+  state.funds.forEach(f=>{
+    const resp = f.responsible || '—';
+    if(!groupsMap.has(resp)) groupsMap.set(resp, {name:resp, in:0, out:0, funds:[]});
+    const fIn = entries.filter(e=>e.fundId===f.id && e.type==='in').reduce((s,e)=>s+Number(e.amount),0);
+    const fOut = entries.filter(e=>e.fundId===f.id && e.type==='out').reduce((s,e)=>s+Number(e.amount),0);
+    const g = groupsMap.get(resp);
+    g.in += fIn; g.out += fOut;
+    g.funds.push({id:f.id, name:f.name, in:fIn, out:fOut, balance:fundBalance(f.id)});
+  });
+  // drop groups with completely zero activity AND zero funds balance to keep tree readable, but keep at least one
+  const groups = Array.from(groupsMap.values());
+
+  return {from, to, totalIn, totalOut, groups, opsCount: entries.length};
+}
+
+function renderFlowTree(){
+  if(!state || !state.funds){ return; }
+  const data = computeFlowData();
+
+  document.getElementById('flowHint').textContent = data.opsCount ? `${data.opsCount} операций за период` : 'нет операций за выбранный период';
+
+  document.getElementById('flowSummaryCards').innerHTML = `
+    <div class="card"><div class="label">Поступило за период</div><div class="value green">${fmt(data.totalIn)}</div></div>
+    <div class="card"><div class="label">Списано за период</div><div class="value rust">${fmt(data.totalOut)}</div></div>
+    <div class="card"><div class="label">Чистое изменение</div><div class="value">${fmt(data.totalIn-data.totalOut)}</div></div>
+    <div class="card"><div class="label">Остаток по всем фондам сейчас</div><div class="value">${fmt(state.funds.reduce((s,f)=>s+fundBalance(f.id),0))}</div></div>
+  `;
+
+  const nodesEl = document.getElementById('flowTreeNodes');
+  if(!data.totalIn && !data.totalOut && !data.groups.some(g=>g.funds.some(f=>f.balance))){
+    nodesEl.innerHTML = '';
+    document.getElementById('flowTreeSvg').innerHTML = '';
+    nodesEl.parentElement.insertAdjacentHTML('beforeend','');
+    document.getElementById('flowTreeWrap').querySelector('.empty')?.remove();
+    document.getElementById('flowTreeWrap').insertAdjacentHTML('beforeend','<div class="empty">За выбранный период движений не было.</div>');
+    return;
+  }
+  document.getElementById('flowTreeWrap').querySelector('.empty')?.remove();
+
+  const maxFundIn = Math.max(1, ...data.groups.flatMap(g=>g.funds.map(f=>f.in)));
+
+  const rootHtml = `<div class="flow-col root"><div class="flow-node root" id="flowNodeRoot">
+      <div class="flow-title">Поступления</div>
+      <div class="flow-sub">за период</div>
+      <div class="flow-amt">${fmt(data.totalIn)}</div>
+    </div></div>`;
+
+  const groupsHtml = `<div class="flow-col groups">${data.groups.map((g,gi)=>`
+      <div class="flow-node group" id="flowNodeGroup${gi}">
+        <div class="flow-title">${g.name}</div>
+        <div class="flow-sub">${g.funds.length} фонд(ов)</div>
+        <div class="flow-amt">${fmt(g.in)}</div>
+        ${g.out ? `<div class="flow-amt2">−${fmt(g.out)}</div>` : ''}
+      </div>`).join('')}</div>`;
+
+  const fundsHtml = `<div class="flow-col groups">${data.groups.map((g,gi)=>`
+      <div class="flow-col" style="gap:12px;">${g.funds.map((f,fi)=>`
+        <div class="flow-node fund" id="flowNodeFund${gi}_${fi}" onclick="goToFundHistory('${f.id}')">
+          <div class="flow-title">${f.name}</div>
+          <div class="flow-amt" style="font-size:14px;">${f.in ? '+'+fmt(f.in) : fmt(0)}</div>
+          ${f.out ? `<div class="flow-amt2">−${fmt(f.out)}</div>` : ''}
+          <div class="flow-bar-track"><div class="flow-bar-fill" style="width:${Math.round(100*f.in/maxFundIn)}%;"></div></div>
+          <div class="flow-sub" style="margin-top:6px;">остаток сейчас: ${fmt(f.balance)}</div>
+        </div>`).join('')}</div>`).join('')}</div>`;
+
+  nodesEl.innerHTML = rootHtml + groupsHtml + fundsHtml;
+
+  requestAnimationFrame(()=>requestAnimationFrame(()=>drawFlowConnectors(data)));
+}
+
+function drawFlowConnectors(data){
+  const wrap = document.getElementById('flowTreeWrap');
+  const svg = document.getElementById('flowTreeSvg');
+  const nodesEl = document.getElementById('flowTreeNodes');
+  if(!wrap || !svg || !nodesEl) return;
+  const wrapRect = wrap.getBoundingClientRect();
+  svg.setAttribute('width', nodesEl.scrollWidth);
+  svg.setAttribute('height', Math.max(nodesEl.scrollHeight, wrap.clientHeight));
+  svg.innerHTML = '';
+
+  function centerRight(el){
+    const r = el.getBoundingClientRect();
+    return {x: r.right - wrapRect.left + wrap.scrollLeft, y: r.top + r.height/2 - wrapRect.top + wrap.scrollTop};
+  }
+  function centerLeft(el){
+    const r = el.getBoundingClientRect();
+    return {x: r.left - wrapRect.left + wrap.scrollLeft, y: r.top + r.height/2 - wrapRect.top + wrap.scrollTop};
+  }
+  function elbow(from, to){
+    const midX = from.x + (to.x-from.x)/2;
+    return `M ${from.x} ${from.y} H ${midX} V ${to.y} H ${to.x}`;
+  }
+  function addPath(d, color){
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d', d);
+    p.setAttribute('fill','none');
+    p.setAttribute('stroke', color || '#B8B098');
+    p.setAttribute('stroke-width','1.6');
+    svg.appendChild(p);
+  }
+
+  const rootEl = document.getElementById('flowNodeRoot');
+  if(!rootEl) return;
+  const rootPt = centerRight(rootEl);
+
+  data.groups.forEach((g,gi)=>{
+    const groupEl = document.getElementById(`flowNodeGroup${gi}`);
+    if(!groupEl) return;
+    addPath(elbow(rootPt, centerLeft(groupEl)));
+    const groupPt = centerRight(groupEl);
+    g.funds.forEach((f,fi)=>{
+      const fundEl = document.getElementById(`flowNodeFund${gi}_${fi}`);
+      if(!fundEl) return;
+      addPath(elbow(groupPt, centerLeft(fundEl)));
+    });
+  });
+}
+
+window.addEventListener('resize', ()=>{
+  const view = document.querySelector('.view[data-view="flowtree"]');
+  if(view && view.classList.contains('active')) drawFlowConnectors(computeFlowData());
+});
+
+function renderAll(){
+  renderTotalWidget();
+  renderDashboard();
+  renderFundsView();
+  renderIncomeView();
+  renderLedgerView();
+  renderDynamics();
+  renderRequestsView();
+  renderSettingsView();
+  renderSummaryView();
+  renderFlowTree();
+}
+
+/* ---------------- NAV ---------------- */
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const view = btn.dataset.view;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.querySelector(`.view[data-view="${view}"]`).classList.add('active');
+    if(view==='flowtree') requestAnimationFrame(()=>requestAnimationFrame(()=>drawFlowConnectors(computeFlowData())));
+  });
+});
+
+loadState();
+loadCurrentUser();
+</script>
+</body>
+</html>
